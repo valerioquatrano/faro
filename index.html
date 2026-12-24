@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><script src="/giochi-junior/ej.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il faro che non crolla</title>
+<style>
+html,body{margin:0;padding:0;background:#141d33;height:100%;overflow:hidden}
+canvas{display:block;margin:auto;touch-action:none;user-select:none}
+#start{position:fixed;border:4px solid #2C2C2C;border-radius:24px;background:#2A9D45;color:#fff;font:800 36px "Segoe UI",Arial,sans-serif;cursor:pointer;box-shadow:0 0 0 7px #FFD60A}
+#tappe{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="start">▶ Gioca</button>
+<div id="tappe" aria-live="polite"></div>
+<script src="motore.js"></script>
+<script src="voci.js"></script>
+<script>
+'use strict';
+const F = window.Faro, { G, SUOLO, CX } = F, W = 1280, H = 720, K = '#2C2C2C';
+const cv = document.getElementById('c'), g = cv.getContext('2d', { alpha: false });
+let scala = 1;
+let MUTO = false;
+const HOME_URL = '/giochi-junior/';
+function vaiHome() { location.href = HOME_URL; }
+function misura() {
+  scala = Math.min(innerWidth / W, innerHeight / H);
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.style.width = W * scala + 'px'; cv.style.height = H * scala + 'px';
+  cv.width = Math.round(W * scala * dpr); cv.height = Math.round(H * scala * dpr);
+  const b = document.getElementById('start'), ox = (innerWidth - W * scala) / 2;
+  b.style.left = ox + 470 * scala + 'px'; b.style.top = 470 * scala + 'px'; b.style.width = 340 * scala + 'px'; b.style.height = 110 * scala + 'px'; b.style.fontSize = 40 * scala + 'px';
+  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+addEventListener('resize', misura); misura();
+
+// ---------- audio: voci ElevenLabs, effetti e musica da WebAudio ----------
+const Suono = {
+  ac: null, gen: null, buf: {}, voce: null, fine: 0,
+  sblocca() {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    this.ac = new (window.AudioContext || window.webkitAudioContext)();
+    this.gen = this.ac.createGain(); this.gen.connect(this.ac.destination);
+    this.gen.gain.value = MUTO ? 0 : 1;
+    this.carica('musica').then(b => { if (!b) return; const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; s.loop = true; v.gain.value = .12; s.connect(v); v.connect(this.gen); s.start(); });
+  },
+  async carica(nome) {
+    if (nome in this.buf) return this.buf[nome];
+    const voce = nome.startsWith('voci/');
+    try { const r = await fetch((nome.startsWith('voci/') ? '' : 'suoni/') + nome + (nome.startsWith('voci/') ? '' : '.mp3')); this.buf[nome] = r.ok ? await this.ac.decodeAudioData(await r.arrayBuffer()) : null;
+      if (voce && this.buf[nome]) (window.__buf = window.__buf || {})[nome.slice(5, -4)] = this.buf[nome]; }
+    catch (e) { this.buf[nome] = null; }
+    return this.buf[nome];
+  },
+  async suona(nome, vol = .8) {
+    if (!this.ac) return null;
+    const b = await this.carica(nome); if (!b) return null;
+    const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; v.gain.value = vol; s.connect(v); v.connect(this.gen); s.start(); return s;
+  },
+  cambiaMuto() { MUTO = !MUTO; if (this.gen) this.gen.gain.value = MUTO ? 0 : 1; }
+};
+
+// la frase in vignetta e la sua voce; la promessa si chiude quando la voce ha finito
+let bolla = null, turnoVoce = 0;
+function di(chiave) {
+  const testo = window.FRASI[chiave], n = ++turnoVoce;
+  bolla = { testo, rosso: chiave === 'sbagliato', verde: chiave === 'bravo' };
+  if (Suono.voce) { try { Suono.voce.stop(); } catch (e) { } Suono.voce = null; }
+  window.__log.push([chiave, testo]);
+  return new Promise(ok => {
+    const attesa = 600 + testo.length * 55;
+    const via = () => setTimeout(() => ok(n === turnoVoce), 200);
+    Suono.suona('voci/' + VOCEG[testo], 1).then(s => { if (!s) return setTimeout(via, attesa); Suono.voce = s; s.onended = via; });
+    if (!Suono.ac) setTimeout(via, attesa);
+  });
+}
+window.__log = [];
+const VOCEG = /*VOCEG*/{"Gli ingegneri fanno i fari per le navi.": "e-d5758e7125.mp3", "Se il faro cade, la nave sbatte.": "e-d1dd4e803c.mp3", "Il quadrato si piega: il faro cade.": "e-260b46553b.mp3", "Il triangolo non si piega: il faro regge.": "e-7240d6aa77.mp3", "Con un'asta storta faccio due triangoli.": "e-2559581c9e.mp3", "Tocca a te. Fai salire il faro fino alla riga.": "e-9a85ea911a.mp3", "Arrivano le onde. Costruisci il faro fino alla riga.": "e-8c80059312.mp3", "Arriva il vento. Costruisci un faro che non voli.": "e-07f78e0ee8.mp3", "Arriva il terremoto. Puoi usare anche le pietre.": "e-edb2c1f539.mp3", "Arriva il mostro del mare. Costruisci il faro più forte.": "e-b0948e7f4e.mp3", "Costruisci il faro fino alla riga gialla.": "e-3dde70603d.mp3", "Il faro deve arrivare alla riga gialla.": "e-7af6186c24.mp3", "Hai finito le aste. Toccane una per toglierla.": "e-4b9d3f4feb.mp3", "Hai sbagliato.": "e-cd1f787cc8.mp3", "Qui si piega. Metti un'asta da angolo ad angolo.": "e-5a07593046.mp3", "Metti i piedi del faro più lontani.": "e-79b8d60379.mp3", "La pietra è in alto. Mettila sullo scoglio.": "e-d612214204.mp3", "Metti le pietre sui piedi del faro.": "e-59d223cb6c.mp3", "Bravo! Hai fatto bene.": "e-39f79d0b50.mp3", "Premi il tasto avanti.": "e-68b27f9668.mp3", "I triangoli non si piegano. La Torre Eiffel è piena di triangoli.": "e-94be3d0ba7.mp3", "Se i piedi sono larghi, il vento non la rovescia.": "e-708d05257d.mp3", "Il peso in basso tiene fermo il faro nel terremoto.": "e-3eb507c689.mp3", "Arr! La mia nave! Fai presto!": "e-acc7ad24e0.mp3", "Ho visto un mostro laggiù!": "e-ca6626c4ef.mp3", "Ai miei tempi i fari stavano in piedi!": "e-1439cf9cde.mp3", "Il faro regge! Il mostro molla la presa e affonda.": "e-de16c8e3f9.mp3", "La nave è salva. Hai imparato a costruire fari forti.": "e-7b763ecc51.mp3"}/*FINE*/;
+const SP_SBAGLIATO = "Hai sbagliato.";
+async function dettoSbagliato() { return di('sbagliato'); }
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- stato ----------
+const LIVELLI = F.LIVELLI;
+let liv = Math.min(LIVELLI.length - 1, Math.max(0, +localStorage.getItem('faro-liv') || 0));
+let nodi = [], aste = [], pietre = [], fase = 'inizio', sim = null, tSim = 0, tFase = 0, trascina = null, sbagli = 0;
+let lamp = false, nave = { x: -140, rotta: false }, mouse = { x: 0, y: 0 }, segno = null, mano = null, attivo = false;
+
+const tasti = {
+  audio: { x: 104, y: 20, w: 58, h: 58 }, stop: { x: 1202, y: 20, w: 58, h: 58 },
+  prova: { x: 1010, y: 620, w: 240, h: 78 }, avanti: { x: 970, y: 490, w: 280, h: 90 },
+  via: { x: 470, y: 470, w: 340, h: 110 }, pietra: { x: 1040, y: 320, w: 170, h: 80 }
+};
+const dentro = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+function carica(n) {
+  turnoTut++; demo = null; pezzi = []; gocce = []; tBotto = 0; liv = n; localStorage.setItem('faro-liv', n); document.getElementById('tappe').textContent = 'livello ' + (n + 1) + ' di ' + LIVELLI.length;
+  nodi = []; aste = []; pietre = []; sim = null; segno = null; mano = null; lamp = false; sbagli = 0; intruso = null;
+  nave = { x: 130, rotta: false }; fase = 'costruisci'; bolla = null; turnoVoce++;
+}
+async function apri() {
+  carica(liv);
+  if (liv === 0) return tutorial();
+  chiamaIntruso();
+  attivo = true;
+  await di(LIVELLI[liv].tipo === LIVELLI[liv - 1].tipo ? 'ancora' : LIVELLI[liv].tipo);
+}
+
+// ---------- aste e nodi ----------
+const pos = n => F.xy(n.k, n.r);
+const cerca = (k, r) => nodi.findIndex(n => n.k === k && n.r === r);
+const nodo = (k, r) => { let i = cerca(k, r); if (i < 0) { i = nodi.length; nodi.push({ k, r }); } return i; };
+const usati = () => { const s = new Set(); aste.forEach(a => { s.add(a[0]); s.add(a[1]); }); return s; };
+function puntino(p) {
+  const k = Math.round((p.x - CX) / G), r = Math.round((SUOLO - p.y) / G);
+  if (k < -4 || k > 4 || r < 0 || r > 6) return null;
+  const q = F.xy(k, r);
+  return Math.hypot(q.x - p.x, q.y - p.y) < G * .46 ? { k, r } : null;
+}
+// si parte dallo scoglio o da una pallina già attaccata
+const partenza = d => d && (d.r === 0 || usati().has(cerca(d.k, d.r)));
+function metti(a, b) {
+  const p = F.xy(a.k, a.r), q = F.xy(b.k, b.r), d = Math.hypot(p.x - q.x, p.y - q.y);
+  if (d < 1 || d > F.MAXL) return false;
+  if (aste.length >= LIVELLI[liv].aste) { di('finite'); return false; }
+  const i = nodo(a.k, a.r), j = nodo(b.k, b.r);
+  if (aste.some(x => (x[0] === i && x[1] === j) || (x[0] === j && x[1] === i))) return false;
+  aste.push([i, j]); Suono.suona('posa', .6); accendi(); return true;
+}
+function cima() { let m = 0; usati().forEach(i => m = Math.max(m, nodi[i].r)); return m; }
+function accendi() { lamp = cima() >= LIVELLI[liv].alt; }
+function astaSotto(p) {
+  let meglio = -1, d0 = 16;
+  aste.forEach(([i, j], n) => {
+    const a = pos(nodi[i]), b = pos(nodi[j]), dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(.12, Math.min(.88, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    const d = Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+    if (d < d0) { d0 = d; meglio = n; }
+  });
+  return meglio;
+}
+function togli(n) {
+  aste.splice(n, 1);
+  const s = usati(); pietre = pietre.filter(i => s.has(i)); accendi(); Suono.suona('togli', .5);
+}
+
+// ---------- la prova ----------
+// scena del crollo: le aste volano in mare fra gli spruzzi e la nave si spacca in due
+let pezzi = [], gocce = [], tBotto = 0;
+function crolla() {
+  pezzi = sim.A.map((a, i) => { const p = sim.N[a.i], q = sim.N[a.j], x = (p.x + q.x) / 2, y = (p.y + q.y) / 2;
+    return { x, y, l: Math.hypot(q.x - p.x, q.y - p.y) / 2, a: Math.atan2(q.y - p.y, q.x - p.x), vx: (x < CX ? -1 : 1) * (170 + (i * 67) % 260), vy: -(330 + (i * 97) % 330), w: (i % 2 ? 7 : -7), giu: false }; });
+  Suono.suona('crollo', 1); Suono.suona('spruzzi', 1);
+}
+function spruzzo(x, y, n) { for (let i = 0; i < n; i++) gocce.push({ x, y, vx: ((i * 53) % 360) - 180, vy: -(150 + (i * 89) % 420), r: 4 + i % 7 }); }
+function disegnaCrollo(dt) {
+  for (const p of pezzi) { if (p.giu) continue; p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
+    if (p.vy > 0 && p.y > SUOLO + 20) { p.giu = true; spruzzo(p.x, p.y, 14); continue; }
+    const dx = Math.cos(p.a) * p.l, dy = Math.sin(p.a) * p.l; asta({ x: p.x - dx, y: p.y - dy }, { x: p.x + dx, y: p.y + dy }); }
+  for (const d of gocce) { d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; cerchio(d.x, d.y, d.r, '#DFF6F8', 2); }
+  gocce = gocce.filter(d => d.y < H + 20);
+  if (tBotto > 0) { tBotto -= dt; const x = nave.x + 70, y = SUOLO - 30, k = 1.4 - tBotto * .5, stella = (r1, r2, col) => poli(Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r = (i % 2 ? r2 : r1) * k; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }), col, 4); stella(100, 52, '#FF7B00'); stella(60, 30, '#FFE66D'); }
+}
+function avviaProva() {
+  pezzi = []; gocce = []; tBotto = 0;
+  if (!lamp) { di('riga'); return; }
+  fase = 'prova'; segno = null; bolla = null; turnoVoce++; tSim = 0;
+  sim = F.crea(nodi, aste, pietre, liv); sim.quando = null;
+  Suono.suona(LIVELLI[liv].tipo, .8);
+}
+function avanzaProva(dt) {
+  tSim += dt;
+  const passi = Math.min(18, Math.round(dt / F.DT));
+  for (let i = 0; i < passi; i++) {
+    F.passo(sim);
+    if (sim.quando === null && F.caduto(sim)) { sim.quando = sim.t; crolla(); }
+  }
+  if (sim.quando === null) {
+    nave.x = 130 + Math.min(1, sim.t / F.DURATA) * 80;
+    if (sim.t >= F.DURATA) vinto();
+  } else {
+    nave.x += dt * 130; if (nave.x > 215) { if (!nave.rotta) { Suono.suona('schianto', 1); Suono.suona('spruzzi', 1); tBotto = .8; spruzzo(285, SUOLO - 10, 60); } nave.x = 215; nave.rotta = true; }
+    if (sim.t - sim.quando > 2.4) perso();
+  }
+}
+
+// il punto debole: un quadrato senza traverso, la base stretta o le pietre
+function quadratoDebole() {
+  const c = new Set(aste.map(([i, j]) => i + '-' + j)), L = (i, j) => c.has(i + '-' + j) || c.has(j + '-' + i);
+  const vicini = nodi.map(() => []); aste.forEach(([i, j]) => { vicini[i].push(j); vicini[j].push(i); });
+  for (let a = 0; a < nodi.length; a++) for (const b of vicini[a]) for (const d of vicini[b]) {
+    if (d === a) continue;
+    for (const e of vicini[d]) if (e !== b && e !== a && L(e, a) && !L(a, d) && !L(b, e)) return [a, b, d, e];
+  }
+  return null;
+}
+function diagnosi() {
+  const tipo = LIVELLI[liv].tipo, q = quadratoDebole();
+  if (q) return { frase: 'quadrato', punti: q.map(i => pos(nodi[i])) };
+  const piedi = [...usati()].filter(i => nodi[i].r === 0).map(i => nodi[i].k);
+  const largo = piedi.length ? Math.max(...piedi) - Math.min(...piedi) : 0;
+  const base = [{ x: CX - 2 * G, y: SUOLO }, { x: CX + 3 * G, y: SUOLO }];
+  if (largo < 2 && tipo !== 'terremoto') return { frase: 'base', punti: base };
+  if (LIVELLI[liv].pietre) {
+    const alte = pietre.find(i => nodi[i].r > 1);
+    if (alte !== undefined) return { frase: 'pietraAlta', punti: [pos(nodi[alte])] };
+    if (pietre.length < 2) return { frase: 'pietraManca', punti: piedi.slice(0, 2).map(k => F.xy(k, 0)) };
+  }
+  return { frase: 'base', punti: base };
+}
+async function perso() {
+  fase = 'sbaglio';
+  sbagli++; if (!await dettoSbagliato()) return;
+  sim = null; pezzi = []; const d = diagnosi();
+  nave = { x: 130, rotta: false }; fase = 'costruisci'; segno = d; di(d.frase);
+  const mio = turnoTut; if (sbagli < 2) setTimeout(() => { if (mio === turnoTut && segno === d) segno = null; }, 5000);
+}
+async function vinto() {
+  fase = 'vinto'; sim = null; tFase = 0; Suono.suona('nave', 1); Suono.suona('urra', .9);
+  if (liv === LIVELLI.length - 1) return finale();
+  localStorage.setItem('faro-liv', liv + 1);
+  const mio = turnoTut;
+  setTimeout(() => { if (mio === turnoTut) fase = 'avanti'; }, 1800);
+  if (await di('bravo') && mio === turnoTut) di('avanti');
+}
+async function finale() {
+  Suono.suona('kraken', 1); fase = 'finito';
+  localStorage.setItem('faro-finita', '1');
+  if (!await di('kraken_via')) return;
+  if (!await di('finito')) return;
+  premioFinale();
+}
+function premioFinale() {
+  localStorage.setItem('faro-finita', '1'); localStorage.setItem('faro-liv', 0);
+  if (window.PREMIAZIONE) window.PREMIAZIONE(window.BADGE && window.BADGE.find(b => b[0] === 'faro'), HOME_URL);
+}
+window.PREMIAZIONE = function (b) {
+  if (document.getElementById('premio')) return true;
+  const d = document.createElement('div'); d.id = 'premio'; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Avanti');
+  d.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(20,20,30,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;cursor:pointer';
+  const disegno = b && b[2] ? b[2].replace('<svg', '<svg style="width:100%;height:auto;border-radius:22px;border:6px solid #FFC300"') : '';
+  d.innerHTML = '<div style="width:min(520px,66vw)">' + disegno + '</div>'
+    + '<div style="font:700 clamp(26px,4vw,44px)/1.2 sans-serif;color:#fff;text-align:center">' + (b && b[1] ? b[1] : 'Strutture che reggono') + '</div>'
+    + '<div style="width:96px;height:96px;border-radius:50%;background:#2e9e46;border:6px solid #fff;display:flex;align-items:center;justify-content:center"><svg width="56" height="44" viewBox="0 0 56 44"><path d="M6 22H46M30 6L46 22L30 38" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+  d.onclick = () => { d.remove(); if (window.EJ && window.EJ.consegnaOra) window.EJ.consegnaOra(); };
+  document.body.appendChild(d); return true;
+};
+
+/* ---------- INTRUSI BUFFI: si affacciano mentre il bambino costruisce, non toccano il gioco ----------
+   INTRUSI-MAX: 3 personaggi, uno ogni 2 livelli */
+const BUFFI = { pirata: 'pirata', sub: 'sub', vecchio: 'vecchio' };
+const TURNI = { 1: 'pirata', 3: 'sub', 5: 'vecchio', 7: 'pirata', 9: 'sub' };
+let intruso = null;
+function chiamaIntruso() { const n = TURNI[liv]; if (n) setTimeout(() => { if (fase === 'costruisci' && liv in TURNI && !trascina) { intruso = { nome: n, t: 0 }; di('buffo_' + n); } }, 9000); }
+function disegnaIntruso(dt) {
+  intruso.t += dt;
+  const su = Math.min(1, intruso.t * 2, Math.max(0, 4.5 - intruso.t) * 2), x = 1140, y = 760 - su * 240;
+  if (intruso.t > 4.5) { intruso = null; return; }
+  poli([[x - 62, y + 76], [x + 62, y + 76], [x + 40, y + 108], [x - 40, y + 108]], '#8A5A30');
+  cerchio(x, y, 38, '#FFD7B5'); rett(x - 30, y + 34, 60, 42, intruso.nome === 'pirata' ? '#8B1E1E' : intruso.nome === 'sub' ? '#1D4E89' : '#5A6472', 20);
+  cerchio(x - 13, y - 6, 5, K, 0); cerchio(x + 13, y - 6, 5, K, 0); cerchio(x, y + 17, 9, '#6B1D1D', 2);
+  if (intruso.nome === 'pirata') { poli([[x - 46, y - 24], [x + 46, y - 24], [x, y - 66]], '#222'); rett(x + 4, y - 14, 20, 15, '#222', 4, 0); }
+  else if (intruso.nome === 'sub') { rett(x - 32, y - 20, 64, 28, 'rgba(168,218,220,.55)', 12, 5, '#1D4E89'); rett(x + 34, y - 60, 10, 60, '#FFD60A', 5); }
+  else { rett(x - 34, y - 46, 68, 18, '#FFD60A', 8); poli([[x - 26, y + 22], [x + 26, y + 22], [x, y + 66]], '#F1FAEE'); }
+}
+
+// lezione fra un pericolo e l'altro
+const LEZIONI = { 2: 'lez_triangolo', 5: 'lez_base', 8: 'lez_peso' };
+async function avanti() {
+  Suono.suona('posa', .6);
+  if (LEZIONI[liv] && fase === 'avanti') {
+    fase = 'lezione'; tFase = 0;
+    if (!await di(LEZIONI[liv])) return;
+    fase = 'lezioneFine'; return;
+  }
+  liv++; apri();
+}
+
+// ---------- tutorial: una volta sola, la scena lo fa da sola ----------
+const SP_TUT = ["Gli ingegneri fanno i fari per le navi.", "Se il faro cade, la nave sbatte.", "Il quadrato si piega: il faro cade.", "Il triangolo non si piega: il faro regge.", "Con un'asta storta faccio due triangoli.", "Tocca a te. Fai salire il faro fino alla riga."];
+const CHIAVI_TUT = ['tut_chi', 'tut_perche', 'tut_quadrato', 'tut_triangolo', 'tut_faccio', 'tut_tocca'];
+let demo = null, turnoTut = 0;
+async function tutorial() {
+  fase = 'tutorial'; attivo = false;
+  const mio = ++turnoTut, fermato = () => mio !== turnoTut;
+  if (!await di(CHIAVI_TUT[0]) || fermato()) return;
+  nave = { x: 215, rotta: true }; tBotto = .8; spruzzo(285, SUOLO - 10, 60); Suono.suona('schianto', 1); Suono.suona('spruzzi', 1); if (!await di(CHIAVI_TUT[1]) || fermato()) return;
+  nave = { x: 130, rotta: false };
+  demo = { tipo: 'quadrato', t: 0 }; if (!await di(CHIAVI_TUT[2])) return; await pausa(500);
+  demo = { tipo: 'triangolo', t: 0 }; if (!await di(CHIAVI_TUT[3])) return; await pausa(500);
+  demo = null; const voce = di(CHIAVI_TUT[4]);
+  for (const [a, b] of [[[0, 0], [0, 1]], [[0, 0], [1, 1]], [[1, 0], [1, 1]], [[0, 1], [1, 1]]]) {
+    const p = F.xy(...a), q = F.xy(...b), da = mano || { x: 1097, y: 200 };
+    for (let i = 0; i <= 16; i++) { mano = { x: da.x + (p.x - da.x) * i / 16, y: da.y + (p.y - da.y) * i / 16 }; await pausa(28); if (fermato()) return; }
+    for (let i = 0; i <= 20; i++) { mano = { x: p.x + (q.x - p.x) * i / 20, y: p.y + (q.y - p.y) * i / 20, da: p }; await pausa(28); if (fermato()) return; }
+    metti({ k: a[0], r: a[1] }, { k: b[0], r: b[1] }); mano = { x: q.x, y: q.y }; await pausa(300); if (fermato()) return;
+  }
+  mano = null;
+  if (!await voce) return;
+  fase = 'costruisci'; attivo = true; await di(CHIAVI_TUT[5]);
+}
+
+// ---------- mouse ----------
+function punto(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => {
+  Suono.sblocca(); const p = punto(e); mouse = p;
+  if (dentro(p, tasti.audio)) return Suono.cambiaMuto();
+  if (fase === 'inizio') return;
+  if (dentro(p, tasti.stop) && ['prova', 'lezione', 'lezioneFine', 'tutorial'].includes(fase)) return ferma();
+  if (fase === 'avanti' && dentro(p, tasti.avanti)) return avanti();
+  if (fase === 'lezioneFine' && dentro(p, tasti.avanti)) return avanti();
+  if (fase !== 'costruisci') return;
+  if (dentro(p, tasti.prova)) return avviaProva();
+  if (LIVELLI[liv].pietre && dentro(p, tasti.pietra) && pietre.length < LIVELLI[liv].pietre) { trascina = { pietra: true }; return; }
+  const d = puntino(p);
+  if (trascina && trascina.da && d) { if (metti(trascina.da, d)) { trascina = null; return; } }
+  if (partenza(d)) { trascina = { da: d, giu: p }; return; }
+  trascina = null;
+  const n = astaSotto(p); if (n >= 0) togli(n);
+});
+cv.addEventListener('pointermove', e => { mouse = punto(e); });
+cv.addEventListener('pointerup', e => {
+  const p = punto(e); if (!trascina) return;
+  const d = puntino(p);
+  if (trascina.pietra) { if (d && usati().has(cerca(d.k, d.r))) { pietre.push(cerca(d.k, d.r)); Suono.suona('pietra', .8); } trascina = null; return; }
+  if (d && (d.k !== trascina.da.k || d.r !== trascina.da.r)) { metti(trascina.da, d); trascina = null; }
+  // clic senza trascinare: la pallina resta scelta, il clic dopo mette l'asta
+});
+addEventListener('pointercancel', () => trascina = null);
+function ferma() {
+  turnoVoce++; turnoTut++; if (Suono.voce) try { Suono.voce.stop(); } catch (e) { }
+  demo = null; mano = null; bolla = null;
+  if (fase === 'prova') { sim = null; nave = { x: 130, rotta: false }; fase = 'costruisci'; return; }
+  if (fase === 'tutorial') { fase = 'costruisci'; attivo = true; return; }
+  liv++; apri();
+}
+
+// ---------- disegno ----------
+const cielo = document.createElement('canvas'); cielo.width = W; cielo.height = H;
+(() => {
+  const c = cielo.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#343a48'); gr.addColorStop(1, '#4c5466'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#8a92a6'; for (let i = 0; i < 24; i++) c.fillRect((i * 197) % W, (i * 89) % 380 + 90, 2, 2);
+  c.fillStyle = '#555e72';
+  for (const [x, y, k] of [[170, 190, 1.1], [900, 150, 1.4], [1180, 250, .9]]) { c.beginPath(); c.arc(x, y, 34 * k, 0, 7); c.arc(x + 40 * k, y - 10 * k, 42 * k, 0, 7); c.arc(x + 84 * k, y + 4 * k, 30 * k, 0, 7); c.fill(); }
+})();
+function cerchio(x, y, r, col, sw = 3) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); if (sw) { g.lineWidth = sw; g.strokeStyle = K; g.stroke(); } }
+function rett(x, y, w, h, col, r = 14, sw = 3, bordo = K) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = col; g.fill(); if (sw) { g.lineWidth = sw; g.strokeStyle = bordo; g.stroke(); } }
+function poli(punti, col, sw = 3) { g.beginPath(); punti.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = col; g.fill(); if (sw) { g.lineWidth = sw; g.strokeStyle = K; g.stroke(); } }
+function scritta(t, x, y, size, col = K, allinea = 'center') { g.font = '800 ' + size + 'px "Segoe UI",Arial,sans-serif'; g.textAlign = allinea; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); }
+function asta(a, b, col = '#F2B134', sp = 11) {
+  g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+  g.strokeStyle = K; g.lineWidth = sp + 6; g.stroke(); g.strokeStyle = col; g.lineWidth = sp; g.stroke();
+}
+const palla = p => { cerchio(p.x, p.y, 12, '#FFF3E0'); cerchio(p.x - 3, p.y - 3, 3, '#fff', 0); };
+function sasso(x, y) { poli([[x - 36, y + 4], [x - 30, y - 24], [x - 6, y - 36], [x + 24, y - 30], [x + 36, y + 4]], '#9AA3B5'); poli([[x - 6, y - 36], [x + 24, y - 30], [x + 6, y - 14]], '#C3CAD9', 2); }
+function mare(y, col, amp, t) {
+  g.beginPath(); g.moveTo(-10, y);
+  for (let x = -10; x <= W + 20; x += 20) g.lineTo(x, y + Math.sin(x / 38 + t) * amp);
+  g.lineTo(W + 20, H + 10); g.lineTo(-10, H + 10); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = K; g.stroke();
+}
+function disegnaNave(x, y, rotta, festa, t) {
+  if (rotta) {
+    g.save(); g.translate(x - 34, y + 8); g.rotate(-.55); poli([[-48, -4], [30, -4], [12, 14], [26, 34], [-28, 34]], '#8B1E1E'); rett(-30, -34, 34, 30, '#F1FAEE', 5); rett(-22, -26, 12, 12, '#457B9D', 2, 2); g.restore();
+    g.save(); g.translate(x + 52, y + 16); g.rotate(.6); poli([[-30, -4], [46, -4], [24, 34], [-18, 34], [-34, 12]], '#8B1E1E'); rett(-4, -54, 16, 52, '#E76F51', 4); g.restore();
+    return;
+  }
+  g.save(); g.translate(x, y);
+  poli([[-80, 0], [80, 0], [54, 36], [-60, 36]], '#8B1E1E'); rett(-40, -30, 58, 30, '#F1FAEE', 5); rett(-28, -22, 12, 12, '#457B9D', 2, 2); rett(-6, -22, 12, 12, '#457B9D', 2, 2); rett(26, -52, 16, 52, '#E76F51', 4);
+  if (festa) for (const [i, mx] of [-66, -38, 8, 54].entries()) { const su = Math.abs(Math.sin(t * 9 + i * 2)) * 20, my = (i === 1 ? -44 : -14) - su;
+    g.lineCap = 'round'; for (const d of [-1, 1]) { g.strokeStyle = K; g.lineWidth = 9; g.beginPath(); g.moveTo(mx, my + 8); g.lineTo(mx + d * 17, my - 14); g.stroke(); g.strokeStyle = '#FFD7B5'; g.lineWidth = 5; g.stroke(); }
+    cerchio(mx, my, 11, '#FFD7B5'); rett(mx - 11, my - 16, 22, 9, '#fff', 3, 2); cerchio(mx, my + 4, 4, '#6B1D1D', 0); rett(mx - 9, my + 10, 18, 16, '#1D4E89', 4, 2); }
+  g.restore();
+}
+function lanterna(x, y, accesa, t) {
+  if (accesa) { g.save(); g.globalAlpha = .35; const a = Math.sin(t * 1.6) * 40; poli([[x, y - 26], [x - 320, y - 80 + a], [x - 320, y + 10 + a]], '#FFE66D', 0); poli([[x, y - 26], [x + 320, y - 80 - a], [x + 320, y + 10 - a]], '#FFE66D', 0); g.restore(); }
+  rett(x - 26, y - 46, 52, 40, accesa ? '#FFE66D' : '#8D99AE', 7); poli([[x - 36, y - 46], [x, y - 76], [x + 36, y - 46]], '#C1121F'); rett(x - 32, y - 10, 64, 10, '#495057', 3);
+}
+function disegnaFaro() {
+  if (sim && sim.quando !== null) return;
+  if (sim) {
+    for (const a of sim.A) asta(sim.N[a.i], sim.N[a.j]);
+    for (const i of sim.usati) if (sim.N[i].pietra) sasso(sim.N[i].x, sim.N[i].y);
+    for (const i of sim.usati) palla(sim.N[i]);
+    return;
+  }
+  const s = usati();
+  for (const [i, j] of aste) asta(pos(nodi[i]), pos(nodi[j]));
+  for (const i of pietre) { const p = pos(nodi[i]); sasso(p.x, p.y); }
+  for (const i of s) palla(pos(nodi[i]));
+}
+function testaFaro() {
+  if (sim) { const l = sim.lampade.map(i => sim.N[i]); return { x: l.reduce((a, n) => a + n.x, 0) / l.length, y: l.reduce((a, n) => a + n.y, 0) / l.length }; }
+  const top = [...usati()].filter(i => nodi[i].r === cima()).map(i => pos(nodi[i]));
+  return { x: top.reduce((a, n) => a + n.x, 0) / top.length, y: top[0].y };
+}
+function tentacoli(t, forza, giu) {
+  g.save(); g.translate(0, giu);
+  const tx = 1030, ty = 520 + Math.sin(t * 2) * 8;
+  g.lineCap = 'round'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(tx, ty + 70); g.quadraticCurveTo((tx + CX + 35) / 2, SUOLO + 130, CX + 35 + s * (190 - forza * 90), SUOLO + 60); g.strokeStyle = K; g.lineWidth = 56; g.stroke(); g.strokeStyle = '#7B2D8E'; g.lineWidth = 48; g.stroke(); }
+  cerchio(tx, ty, 92, '#7B2D8E', 5); cerchio(tx - 32, ty - 14, 22, '#fff'); cerchio(tx + 30, ty - 14, 22, '#fff'); cerchio(tx - 28, ty - 10, 10, K, 0); cerchio(tx + 26, ty - 10, 10, K, 0);
+  poli([[tx - 58, ty - 46], [tx - 10, ty - 30], [tx - 56, ty - 30]], K, 0); poli([[tx + 56, ty - 46], [tx + 8, ty - 30], [tx + 54, ty - 30]], K, 0);
+  poli([[tx - 40, ty + 30], [tx - 24, ty + 52], [tx - 8, ty + 32], [tx + 8, ty + 52], [tx + 24, ty + 32], [tx + 40, ty + 30]], '#fff');
+  for (const s of [-1, 1]) {
+    const x = CX + 35 + s * (190 - forza * 90), y = SUOLO + 60;
+    g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y);
+    g.bezierCurveTo(x + s * 50, SUOLO - 90, x - s * 10, SUOLO - 180 + Math.sin(t * 3 + s) * 16, x - s * 90, SUOLO - 140);
+    g.strokeStyle = K; g.lineWidth = 44; g.stroke(); g.strokeStyle = '#7B2D8E'; g.lineWidth = 36; g.stroke();
+    for (let i = 1; i < 5; i++) cerchio(x + s * (26 - i * 6), y - i * 34, 7, '#D9A6E8', 2);
+  }
+  g.restore();
+}
+function frecciaGiu(x, y, t, col = '#CC1BA8') { const s = Math.sin(t * 6) * 8; poli([[x - 12, y - 80 + s], [x + 12, y - 80 + s], [x + 12, y - 45 + s], [x + 28, y - 45 + s], [x, y - 12 + s], [x - 28, y - 45 + s], [x - 12, y - 45 + s]], col); }
+function frecciaMouse(x, y) { poli([[x, y], [x, y + 46], [x + 12, y + 35], [x + 21, y + 54], [x + 31, y + 49], [x + 22, y + 31], [x + 38, y + 30]], '#fff', 4); }
+function bottone(r, testo, col, t, luce) {
+  if (luce) { const p = 4 + Math.sin(t * 5) * 3; g.lineWidth = 7; g.strokeStyle = '#FFD60A'; g.beginPath(); g.roundRect(r.x - p - 3, r.y - p - 3, r.w + 2 * p + 6, r.h + 2 * p + 6, 26); g.stroke(); }
+  rett(r.x, r.y, r.w, r.h, col, 20, 4); scritta(testo, r.x + r.w / 2, r.y + r.h / 2 + 2, 36, '#fff');
+}
+function vignetta() {
+  if (!bolla) return;
+  g.font = '800 28px "Segoe UI",Arial,sans-serif';
+  const righe = []; let riga = '';
+  for (const p of bolla.testo.split(' ')) { const q = riga ? riga + ' ' + p : p; if (g.measureText(q).width > 540 && riga) { righe.push(riga); riga = p; } else riga = q; }
+  righe.push(riga);
+  const h = righe.length * 36 + 26, w = Math.max(...righe.map(r => g.measureText(r).width)) + 56;
+  const col = bolla.rosso ? '#D62828' : bolla.verde ? '#2A9D45' : '#fff';
+  rett(640 - w / 2, 96, w, h, col, 22, 4);
+  righe.forEach((r, i) => scritta(r, 640, 96 + 32 + i * 36, 28, col === '#fff' ? K : '#fff'));
+}
+function scenaProva(t) {
+  rett(390, 260, 500, 320, '#FFF8EC', 24, 4);
+  rett(470, 536, 340, 26, '#6C6F7F', 6);
+  if (demo.tipo === 'quadrato') {
+    const s = Math.min(1, demo.t / 1.8) * 110, a = { x: 560, y: 530 }, b = { x: 700, y: 530 }, c = { x: 700 + s, y: 530 - 140 + s * .4 }, d = { x: 560 + s, y: 530 - 140 + s * .4 };
+    asta(a, b); asta(b, c); asta(c, d); asta(d, a); [a, b, c, d].forEach(palla);
+    poli([[440, 370], [500, 370], [500, 355], [535, 385], [500, 415], [500, 400], [440, 400]], '#1D4E89');
+  } else {
+    const a = { x: 560, y: 530 }, b = { x: 720, y: 530 }, c = { x: 640, y: 390 };
+    asta(a, b); asta(b, c); asta(c, a); [a, b, c].forEach(palla);
+    poli([[440, 370], [500, 370], [500, 355], [535, 385], [500, 415], [500, 400], [440, 400]], '#1D4E89');
+  }
+}
+function lezione(t) {
+  rett(240, 250, 800, 250, '#FFF8EC', 24, 4);
+  const q = (x, pts, archi) => { for (const [i, j] of archi) asta({ x: x + pts[i][0], y: 450 + pts[i][1] }, { x: x + pts[j][0], y: 450 + pts[j][1] }); pts.forEach(p => palla({ x: x + p[0], y: 450 + p[1] })); };
+  if (liv === 2) { g.strokeStyle = '#5A6472'; g.lineWidth = 8; g.beginPath(); g.moveTo(860, 470); g.quadraticCurveTo(905, 430, 920, 290); g.quadraticCurveTo(935, 430, 980, 470); g.moveTo(882, 430); g.lineTo(958, 430); g.moveTo(898, 385); g.lineTo(942, 385); g.moveTo(882, 430); g.lineTo(942, 385); g.moveTo(958, 430); g.lineTo(898, 385); g.stroke(); q(360, [[0, 0], [90, 0], [45, -80]], [[0, 1], [1, 2], [2, 0]]); q(560, [[0, 0], [100, 0], [50, -90], [200, 0], [150, -90]], [[0, 1], [1, 2], [2, 0], [1, 3], [3, 4], [4, 1], [2, 4]]); }
+  else if (liv === 5) { q(440, [[0, 0], [400, 0], [140, -90], [260, -90], [200, -170]], [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 4], [0, 3]]); }
+  else { q(520, [[0, 0], [240, 0], [70, -100], [170, -100], [120, -175]], [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 4], [0, 3]]); sasso(520, 448); sasso(760, 448); }
+}
+
+let prima = performance.now();
+const fotogrammi = [];
+window.__fluidita = { fotogrammi };
+function ciclo(ora) {
+  const dt = Math.min(.05, (ora - prima) / 1000); prima = ora; const t = ora / 1000; tFase += dt;
+  if (fotogrammi.push(dt) > 600) fotogrammi.shift();
+  if (demo) demo.t += dt;
+  if (fase === 'prova') avanzaProva(dt);
+  else if (fase === 'sbaglio') { }
+  if (fase === 'vinto' || fase === 'avanti' || fase === 'finito') nave.x = Math.min(W + 200, nave.x + dt * 220);
+
+  const L = LIVELLI[liv], tipo = L.tipo, inProva = fase === 'prova';
+  g.drawImage(cielo, 0, 0);
+  const scossa = sim && tipo === 'terremoto' ? sim.suolo : 0;
+  mare(SUOLO - 40, '#1F5F8B', inProva && tipo === 'onde' ? 30 : 10, t * 2);
+  if (lamp && usati().size && !['sbaglio', 'lezione', 'lezioneFine'].includes(fase) && !(sim && sim.quando !== null)) { const h = testaFaro(); lanterna(h.x, h.y, true, t); }
+    const passa = fase === 'vinto' || fase === 'avanti' || fase === 'finito';
+  if (passa && lamp && usati().size) { const h = testaFaro(), y = h.y - 26; g.save(); g.globalAlpha = .34; for (const k of [0, 1]) { const a = -Math.PI / 2 + Math.sin(t * 1.7 + k * 2.6) * 1.35; poli([[h.x, y], [h.x + Math.cos(a - .12) * 900, y + Math.sin(a - .12) * 900], [h.x + Math.cos(a + .12) * 900, y + Math.sin(a + .12) * 900]], '#FFE66D', 0); } g.restore(); }
+  // scoglio
+  poli([[CX - 4.9 * G + scossa, H + 10], [CX - 4.6 * G + scossa, SUOLO + 12], [CX + 4.6 * G + scossa, SUOLO + 12], [CX + 4.9 * G + scossa, H + 10]], '#6C6F7F', 4);
+  // puntini e riga gialla
+  if (fase === 'costruisci' || fase === 'tutorial') {
+    g.fillStyle = '#8FA3CC';
+    if (!demo) for (let k = -4; k <= 4; k++) for (let r = 1; r <= 6; r++) { const p = F.xy(k, r); g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); }
+    const sopra = !demo && puntino(mouse); if (sopra) { const p = F.xy(sopra.k, sopra.r); g.lineWidth = 4; g.strokeStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 18, 0, 7); g.stroke(); }
+    for (let k = -4; k <= 4; k++) { const p = F.xy(k, 0); cerchio(p.x, p.y + 3, 6, '#FFD60A', 2); }
+  }
+  if (!demo && fase !== 'inizio' && fase !== 'lezione' && fase !== 'lezioneFine') {
+    const y = SUOLO - L.alt * G; g.setLineDash([16, 12]); g.strokeStyle = '#FFD60A'; g.lineWidth = 5; g.beginPath(); g.moveTo(250, y); g.lineTo(950, y); g.stroke(); g.setLineDash([]);
+    cerchio(262, y, 14, '#FFD60A'); cerchio(938, y, 14, '#FFD60A');
+  }
+  if (!passa) disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta);
+  if (!demo && fase !== 'lezione' && fase !== 'lezioneFine') disegnaFaro();
+  if (tipo === 'kraken' && (inProva || fase === 'vinto' || (fase === 'finito' && tFase < 4))) tentacoli(t, inProva ? (1 + Math.sin(sim.t * 2.2)) / 2 : Math.max(0, 1 - tFase), inProva ? 0 : tFase * 130);
+  if (inProva && tipo === 'vento') { g.strokeStyle = '#DFF6F8'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (t * 900 + i * 310) % (W + 400) - 200, y = 140 + i * 52; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 170, y); g.arc(x + 170, y - 15, 15, Math.PI / 2, -Math.PI, true); g.stroke(); } }
+  if (inProva && tipo === 'terremoto') { g.strokeStyle = K; g.lineWidth = 6; for (const x0 of [-230, -40, 170]) { const x = CX + x0 + scossa; g.beginPath(); g.moveTo(x, SUOLO + 14); g.lineTo(x + 22, SUOLO + 42); g.lineTo(x + 4, SUOLO + 64); g.lineTo(x + 30, SUOLO + 100); g.stroke(); } for (let i = 0; i < 8; i++) { const x = CX - 300 + i * 85 + scossa, y = SUOLO + 8 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 34; rett(x, y, 14, 12, '#9AA3B5', 3, 2); } }
+  mare(SUOLO + 46, '#16466B', inProva && tipo === 'onde' ? 16 : 6, -t * 1.6);
+  if (passa) disegnaNave(nave.x, SUOLO + 50 + Math.sin(t * 2) * 4, false, true, t);
+  if (trascina && trascina.da) { const a = F.xy(trascina.da.k, trascina.da.r), d = Math.hypot(mouse.x - a.x, mouse.y - a.y), k = Math.min(1, F.MAXL / (d || 1)); g.globalAlpha = .65; asta(a, { x: a.x + (mouse.x - a.x) * k, y: a.y + (mouse.y - a.y) * k }); g.globalAlpha = 1; cerchio(a.x, a.y, 18, 'rgba(255,214,10,.45)', 4); }
+  if (segno) { if (segno.punti.length === 4) { g.save(); g.setLineDash([14, 10]); g.lineWidth = 8; g.strokeStyle = Math.sin(t * 8) > 0 ? '#FF4D4D' : '#fff'; g.beginPath(); segno.punti.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); g.restore(); } const x = segno.punti.reduce((a, p) => a + p.x, 0) / segno.punti.length, y = Math.min(...segno.punti.map(p => p.y)); frecciaGiu(x, y, t); }
+  if (demo) scenaProva(t);
+  if (mano) { if (mano.da) { asta(mano.da, mano); cerchio(mano.da.x, mano.da.y, 18, 'rgba(255,214,10,.45)', 4); } frecciaMouse(mano.x, mano.y); }
+  if (fase === 'lezione' || fase === 'lezioneFine') lezione(t);
+
+  // barra in alto
+  rett(tasti.audio.x, tasti.audio.y, 58, 58, '#fff');
+  poli([[118, 42], [128, 42], [142, 30], [142, 68], [128, 56], [118, 56]], '#1D4E89', 2);
+  if (MUTO) { g.strokeStyle = '#D62828'; g.lineWidth = 6; g.beginPath(); g.moveTo(112, 28); g.lineTo(154, 70); g.stroke(); } else { g.strokeStyle = K; g.lineWidth = 4; g.beginPath(); g.arc(146, 49, 9, -1, 1); g.stroke(); }
+  for (let i = 0; i < LIVELLI.length; i++) { const su = i === liv; rett(186 + i * 30, su ? 29 : 34, 22, su ? 40 : 30, i < liv || fase === 'finito' ? '#2A9D45' : su ? '#FFD60A' : '#fff', 6); }
+  scritta((liv + 1) + ' / ' + LIVELLI.length, 500, 50, 28, '#fff', 'left');
+  if (['prova', 'lezione', 'lezioneFine', 'tutorial'].includes(fase)) { rett(tasti.stop.x, tasti.stop.y, 58, 58, '#fff'); rett(1217, 35, 28, 28, '#D62828', 4); }
+  if (inProva) { rett(1060, 20, 120, 58, '#FFF8EC'); scritta(Math.max(0, Math.ceil(F.DURATA - sim.t)), 1120, 50, 34); }
+  if (fase === 'tutorial' && !demo) { rett(1020, 140, 220, 160, '#FFF8EC', 20); asta({ x: 1055, y: 200 }, { x: 1140, y: 200 }); scritta(L.aste - aste.length, 1195, 202, 44); }
+  if (fase === 'costruisci') {
+    rett(1020, 140, 220, L.pietre ? 280 : 160, '#FFF8EC', 20);
+    asta({ x: 1055, y: 200 }, { x: 1140, y: 200 }); scritta(L.aste - aste.length, 1195, 202, 44);
+    if (L.pietre) { rett(tasti.pietra.x, tasti.pietra.y, 170, 80, '#fff'); if (pietre.length < L.pietre) sasso(1095, 378); scritta(L.pietre - pietre.length, 1180, 362, 40); }
+    bottone(tasti.prova, '▶ Prova', lamp ? '#2A9D45' : '#8D99AE', t, lamp && attivo);
+    if (trascina && trascina.pietra) sasso(mouse.x, mouse.y + 14);
+  }
+  if (fase === 'avanti' || fase === 'lezioneFine') bottone(tasti.avanti, 'Avanti ▶', '#2A9D45', t, true);
+  if (fase === 'inizio') { scritta('Il faro che non crolla', 640, 220, 72, '#fff'); lanterna(640, 420, true, t); }
+  disegnaCrollo(dt);
+  if (intruso && fase === 'costruisci') disegnaIntruso(dt);
+  vignetta();
+  requestAnimationFrame(ciclo);
+}
+requestAnimationFrame(ciclo);
+document.getElementById('start').onclick = () => { Suono.sblocca(); document.getElementById('start').style.display = 'none'; apri(); };
+
+const torreProva = (diag, largo) => {
+  const L = LIVELLI[liv], col = r => largo && r < L.alt / 2 ? [-1, 2] : [0, 1];
+  for (let r = 0; r < L.alt; r++) { const [a, b] = col(r), [c, d] = col(r + 1);
+    metti({ k: a, r }, { k: c, r: r + 1 }); metti({ k: b, r }, { k: d, r: r + 1 }); metti({ k: c, r: r + 1 }, { k: d, r: r + 1 });
+    if (diag) r % 2 ? metti({ k: b, r }, { k: c, r: r + 1 }) : metti({ k: a, r }, { k: d, r: r + 1 }); }
+  if (L.pietre && diag) { pietre.push(cerca(col(0)[0], 0), cerca(col(0)[1], 0)); }
+};
+window.__gioco = {
+  livello(n) { document.getElementById('start').style.display = 'none'; Suono.sblocca(); carica(n); attivo = true; di(n && LIVELLI[n].tipo === LIVELLI[n - 1].tipo ? 'ancora' : LIVELLI[n].tipo); },
+  risolvi() { aste = []; nodi = []; pietre = []; torreProva(true, liv >= 3); avviaProva(); },
+  sbaglia() { aste = []; nodi = []; pietre = []; torreProva(false, false); avviaProva(); },
+  stato: () => ({ fase, liv, aste: aste.length, lamp })
+};
+window.__distrazioni = Object.keys(BUFFI);
+window.__sfondo = () => [cielo.toDataURL()];
+window.__collisioni = {
+  scene: [],
+  oggetti: () => {
+    const b = cv.getBoundingClientRect(), k = b.width / W, R = (nome, tipo, x, y, w, h) => ({ nome, tipo, r: [b.left + x * k, b.top + y * k, w * k, h * k], intero: true });
+    const out = [R('tasto audio', 'solido', 104, 20, 58, 58)];
+    if (fase === 'costruisci') out.push(R('riserva', 'solido', 1020, 140, 220, LIVELLI[liv].pietre ? 280 : 160), R('tasto prova', 'solido', 1010, 620, 240, 78));
+    return out;
+  },
+  tocchi: []
+};
+window.__faro = { carica, apri, avviaProva, metti, vinto, get liv() { return liv; }, get fase() { return fase; }, get aste() { return aste; }, get nodi() { return nodi; }, get pietre() { return pietre; }, mettiPietra: (k, r) => pietre.push(cerca(k, r)), tasti };
+</script>
+</body>
+</html>

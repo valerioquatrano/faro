@@ -1,0 +1,32 @@
+// Ogni frase del gioco: la stessa si scrive in vignetta e si dice a voce (suoni/v_<chiave>.mp3).
+window.FRASI = {
+  tut_chi: "Gli ingegneri fanno i fari per le navi.",
+  tut_perche: "Se il faro cade, la nave sbatte.",
+  tut_quadrato: "Il quadrato si piega: il faro cade.",
+  tut_triangolo: "Il triangolo non si piega: il faro regge.",
+  tut_faccio: "Con un'asta storta faccio due triangoli.",
+  tut_tocca: "Tocca a te. Fai salire il faro fino alla riga.",
+  onde: "Arrivano le onde. Costruisci il faro fino alla riga.",
+  vento: "Arriva il vento. Costruisci un faro che non voli.",
+  terremoto: "Arriva il terremoto. Puoi usare anche le pietre.",
+  kraken: "Arriva il mostro del mare. Costruisci il faro più forte.",
+  ancora: "Costruisci il faro fino alla riga gialla.",
+  riga: "Il faro deve arrivare alla riga gialla.",
+  finite: "Hai finito le aste. Toccane una per toglierla.",
+  sbagliato: "Hai sbagliato.",
+  quadrato: "Qui si piega. Metti un'asta da angolo ad angolo.",
+  base: "Metti i piedi del faro più lontani.",
+  pietraAlta: "La pietra è in alto. Mettila sullo scoglio.",
+  pietraManca: "Metti le pietre sui piedi del faro.",
+  bravo: "Bravo! Hai fatto bene.",
+  avanti: "Premi il tasto avanti.",
+  lez_triangolo: "I triangoli non si piegano. La Torre Eiffel è piena di triangoli.",
+  lez_base: "Se i piedi sono larghi, il vento non la rovescia.",
+  lez_peso: "Il peso in basso tiene fermo il faro nel terremoto.",
+  buffo_pirata: "Arr! La mia nave! Fai presto!",
+  buffo_sub: "Ho visto un mostro laggiù!",
+  buffo_vecchio: "Ai miei tempi i fari stavano in piedi!",
+  kraken_via: "Il faro regge! Il mostro molla la presa e affonda.",
+  finito: "La nave è salva. Hai imparato a costruire fari forti."
+};
+window.VOCI = {"Gli ingegneri fanno i fari per le navi.": "e-d5758e7125.mp3", "Se il faro cade, la nave sbatte.": "e-d1dd4e803c.mp3", "Il quadrato si piega: il faro cade.": "e-260b46553b.mp3", "Il triangolo non si piega: il faro regge.": "e-7240d6aa77.mp3", "Con un'asta storta faccio due triangoli.": "e-2559581c9e.mp3", "Tocca a te. Fai salire il faro fino alla riga.": "e-9a85ea911a.mp3", "Arrivano le onde. Costruisci il faro fino alla riga.": "e-8c80059312.mp3", "Arriva il vento. Costruisci un faro che non voli.": "e-07f78e0ee8.mp3", "Arriva il terremoto. Puoi usare anche le pietre.": "e-edb2c1f539.mp3", "Arriva il mostro del mare. Costruisci il faro più forte.": "e-b0948e7f4e.mp3", "Costruisci il faro fino alla riga gialla.": "e-3dde70603d.mp3", "Il faro deve arrivare alla riga gialla.": "e-7af6186c24.mp3", "Hai finito le aste. Toccane una per toglierla.": "e-4b9d3f4feb.mp3", "Hai sbagliato.": "e-cd1f787cc8.mp3", "Qui si piega. Metti un'asta da angolo ad angolo.": "e-5a07593046.mp3", "Metti i piedi del faro più lontani.": "e-79b8d60379.mp3", "La pietra è in alto. Mettila sullo scoglio.": "e-d612214204.mp3", "Metti le pietre sui piedi del faro.": "e-59d223cb6c.mp3", "Bravo! Hai fatto bene.": "e-39f79d0b50.mp3", "Premi il tasto avanti.": "e-68b27f9668.mp3", "I triangoli non si piegano. La Torre Eiffel è piena di triangoli.": "e-94be3d0ba7.mp3", "Se i piedi sono larghi, il vento non la rovescia.": "e-708d05257d.mp3", "Il peso in basso tiene fermo il faro nel terremoto.": "e-3eb507c689.mp3", "Arr! La mia nave! Fai presto!": "e-acc7ad24e0.mp3", "Ho visto un mostro laggiù!": "e-ca6626c4ef.mp3", "Ai miei tempi i fari stavano in piedi!": "e-1439cf9cde.mp3", "Il faro regge! Il mostro molla la presa e affonda.": "e-de16c8e3f9.mp3", "La nave è salva. Hai imparato a costruire fari forti.": "e-7b763ecc51.mp3"};
