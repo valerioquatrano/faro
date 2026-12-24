@@ -83,7 +83,7 @@ function di(chiave) {
   });
 }
 window.__log = [];
-const VOCEG = /*VOCEG*/{"Gli ingegneri fanno i fari per le navi.": "e-d5758e7125.mp3", "Se il faro cade, la nave sbatte.": "e-d1dd4e803c.mp3", "Il quadrato si piega: il faro cade.": "e-260b46553b.mp3", "Il triangolo non si piega: il faro regge.": "e-7240d6aa77.mp3", "Con un'asta storta faccio due triangoli.": "e-2559581c9e.mp3", "Tocca a te. Fai salire il faro fino alla riga.": "e-9a85ea911a.mp3", "Arrivano le onde. Costruisci il faro fino alla riga.": "e-8c80059312.mp3", "Arriva il vento. Costruisci un faro che non voli.": "e-07f78e0ee8.mp3", "Arriva il terremoto. Puoi usare anche le pietre.": "e-edb2c1f539.mp3", "Arriva il mostro del mare. Costruisci il faro più forte.": "e-b0948e7f4e.mp3", "Costruisci il faro fino alla riga gialla.": "e-3dde70603d.mp3", "Il faro deve arrivare alla riga gialla.": "e-7af6186c24.mp3", "Hai finito le aste. Toccane una per toglierla.": "e-4b9d3f4feb.mp3", "Hai sbagliato.": "e-cd1f787cc8.mp3", "Qui si piega. Metti un'asta da angolo ad angolo.": "e-5a07593046.mp3", "Metti i piedi del faro più lontani.": "e-79b8d60379.mp3", "La pietra è in alto. Mettila sullo scoglio.": "e-d612214204.mp3", "Metti le pietre sui piedi del faro.": "e-59d223cb6c.mp3", "Bravo! Hai fatto bene.": "e-39f79d0b50.mp3", "Premi il tasto avanti.": "e-68b27f9668.mp3", "I triangoli non si piegano. La Torre Eiffel è piena di triangoli.": "e-94be3d0ba7.mp3", "Se i piedi sono larghi, il vento non la rovescia.": "e-708d05257d.mp3", "Il peso in basso tiene fermo il faro nel terremoto.": "e-3eb507c689.mp3", "Arr! La mia nave! Fai presto!": "e-acc7ad24e0.mp3", "Ho visto un mostro laggiù!": "e-ca6626c4ef.mp3", "Ai miei tempi i fari stavano in piedi!": "e-1439cf9cde.mp3", "Il faro regge! Il mostro molla la presa e affonda.": "e-de16c8e3f9.mp3", "La nave è salva. Hai imparato a costruire fari forti.": "e-7b763ecc51.mp3"}/*FINE*/;
+const VOCEG = /*VOCEG*/{"Gli ingegneri fanno i fari per le navi.": "e-d5758e7125.mp3", "Se il faro cade, la nave sbatte.": "e-d1dd4e803c.mp3", "Il quadrato si piega: il faro cade.": "e-260b46553b.mp3", "Il triangolo non si piega: il faro regge.": "e-7240d6aa77.mp3", "Con un'asta storta faccio due triangoli.": "e-2559581c9e.mp3", "Tocca a te. Fai salire il faro fino alla riga.": "e-9a85ea911a.mp3", "Arrivano le onde. Costruisci il faro fino alla riga.": "e-8c80059312.mp3", "Arriva il vento. Costruisci un faro che non voli.": "e-07f78e0ee8.mp3", "Arriva il terremoto. Puoi usare anche le pietre.": "e-edb2c1f539.mp3", "Arriva il mostro del mare. Costruisci il faro più forte.": "e-b0948e7f4e.mp3", "Costruisci il faro fino alla riga gialla.": "e-3dde70603d.mp3", "Il faro deve arrivare alla riga gialla.": "e-7af6186c24.mp3", "Hai finito le aste. Toccane una per toglierla.": "e-4b9d3f4feb.mp3", "Hai sbagliato.": "e-cd1f787cc8.mp3", "Qui si piega. Metti un'asta da angolo ad angolo.": "e-5a07593046.mp3", "Metti i piedi del faro più lontani.": "e-79b8d60379.mp3", "La pietra è in alto. Mettila sullo scoglio.": "e-d612214204.mp3", "Metti le pietre sui piedi del faro.": "e-59d223cb6c.mp3", "Fai il faro come questo.": "e-bf1e190d6a.mp3", "Il faro si piega. Metti i pezzi rosa.": "e-afb1fdf971.mp3", "Guarda, lo faccio io.": "e-bb52dec946.mp3", "Adesso premi il tasto Prova.": "e-597a85a374.mp3", "Bravo! Hai fatto bene.": "e-39f79d0b50.mp3", "Premi il tasto avanti.": "e-68b27f9668.mp3", "I triangoli non si piegano. La Torre Eiffel è piena di triangoli.": "e-94be3d0ba7.mp3", "Se i piedi sono larghi, il vento non la rovescia.": "e-708d05257d.mp3", "Il peso in basso tiene fermo il faro nel terremoto.": "e-3eb507c689.mp3", "Arr! La mia nave! Fai presto!": "e-acc7ad24e0.mp3", "Ho visto un mostro laggiù!": "e-ca6626c4ef.mp3", "Ai miei tempi i fari stavano in piedi!": "e-1439cf9cde.mp3", "Il faro regge! Il mostro molla la presa e affonda.": "e-de16c8e3f9.mp3", "La nave è salva. Hai imparato a costruire fari forti.": "e-7b763ecc51.mp3"}/*FINE*/;
 const SP_SBAGLIATO = "Hai sbagliato.";
 async function dettoSbagliato() { return di('sbagliato'); }
 const pausa = ms => new Promise(r => setTimeout(r, ms));
@@ -104,7 +104,7 @@ const dentro = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= 
 function carica(n) {
   turnoTut++; demo = null; pezzi = []; gocce = []; tBotto = 0; liv = n; localStorage.setItem('faro-liv', n); document.getElementById('tappe').textContent = 'livello ' + (n + 1) + ' di ' + LIVELLI.length;
   nodi = []; aste = []; pietre = []; sim = null; segno = null; mano = null; lamp = false; sbagli = 0; intruso = null;
-  nave = { x: 130, rotta: false }; fase = 'costruisci'; bolla = null; turnoVoce++; Suono.abbassa(false);
+  nave = { x: 130, rotta: false }; aiutoVisto = []; fase = 'costruisci'; bolla = null; turnoVoce++; Suono.abbassa(false);
 }
 async function apri() {
   carica(liv);
@@ -171,8 +171,13 @@ function disegnaCrollo(dt) {
 }
 function avviaProva() {
   pezzi = []; gocce = []; tBotto = 0;
-  if (!lamp) { di('riga'); return; }
-  fase = 'prova'; segno = null; bolla = null; turnoVoce++; tSim = 0;
+  if (!lamp) {
+    // anche insistere con il faro basso, dopo l'aiuto, conta: al terzo tentativo lo mette il gioco
+    if (!aiutoVisto.length || ++sbagli < 3) { di('riga'); return; }
+    const aiuto = aiutoPiano(); if (aiuto.rifai) { nodi = []; aste = []; pietre = []; accendi(); }
+    aiutoVisto = aiuto.passi; return aiutoFaccio();
+  }
+  fase = 'prova'; segno = null; aiutoVisto = []; bolla = null; turnoVoce++; tSim = 0;
   sim = F.crea(nodi, aste, pietre, liv); sim.quando = null;
   Suono.suona(LIVELLI[liv].tipo, .8);
 }
@@ -202,26 +207,95 @@ function quadratoDebole() {
   }
   return null;
 }
-function diagnosi() {
-  const tipo = LIVELLI[liv].tipo, q = quadratoDebole();
-  if (q) return { frase: 'quadrato', punti: q.map(i => pos(nodi[i])) };
-  const piedi = [...usati()].filter(i => nodi[i].r === 0).map(i => nodi[i].k);
-  const largo = piedi.length ? Math.max(...piedi) - Math.min(...piedi) : 0;
-  const base = [{ x: CX - 2 * G, y: SUOLO }, { x: CX + 3 * G, y: SUOLO }];
-  if (largo < 2 && tipo !== 'terremoto') return { frase: 'base', punti: base };
-  if (LIVELLI[liv].pietre) {
-    const alte = pietre.find(i => nodi[i].r > 1);
-    if (alte !== undefined) return { frase: 'pietraAlta', punti: [pos(nodi[alte])] };
-    if (pietre.length < 2) return { frase: 'pietraManca', punti: piedi.slice(0, 2).map(k => F.xy(k, 0)) };
+// ---------- aiuto dopo lo sbaglio: si vede il pezzo da mettere; se continua a sbagliare lo mette il gioco ----------
+let aiutoVisto = [];
+const stesso = (d, i) => nodi[i].k === d.k && nodi[i].r === d.r;
+const aiutoFatto = p => p.togli ? !pietre.some(i => stesso(p.togli, i)) : p.pietra ? pietre.some(i => stesso(p.pietra, i))
+  : aste.some(([i, j]) => (stesso(p.da, i) && stesso(p.a, j)) || (stesso(p.da, j) && stesso(p.a, i)));
+function aiutoApplica(p) {
+  if (p.togli) pietre.splice(pietre.findIndex(i => stesso(p.togli, i)), 1);
+  else if (p.pietra) pietre.push(nodo(p.pietra.k, p.pietra.r));
+  else aste.push([nodo(p.da.k, p.da.r), nodo(p.a.k, p.a.r)]);
+}
+// il prossimo pezzo che serve al faro del bambino: traverso nel quadrato, pietre in basso, piedi più larghi
+function aiutoProssimo() {
+  const L = LIVELLI[liv], q = quadratoDebole(), dove = i => ({ k: nodi[i].k, r: nodi[i].r });
+  if (q && aste.length < L.aste) for (const [i, j] of [[q[0], q[2]], [q[1], q[3]]]) {
+    const [b, c] = nodi[i].r <= nodi[j].r ? [i, j] : [j, i], p = { da: dove(b), a: dove(c) };
+    if (!aiutoFatto(p) && Math.hypot(pos(nodi[b]).x - pos(nodi[c]).x, pos(nodi[b]).y - pos(nodi[c]).y) <= F.MAXL) return [p];
   }
-  return { frase: 'base', punti: base };
+  const piedi = [...usati()].filter(i => nodi[i].r === 0).map(i => nodi[i].k).sort((a, b) => a - b);
+  if (L.pietre) {
+    const alta = pietre.find(i => nodi[i].r > 1);
+    if (alta !== undefined) return [{ togli: dove(alta) }];
+    if (pietre.length < L.pietre && piedi.length) return [{ pietra: { k: pietre.some(i => stesso({ k: piedi[0], r: 0 }, i)) ? piedi[piedi.length - 1] : piedi[0], r: 0 } }];
+  }
+  if (piedi.length && piedi[piedi.length - 1] - piedi[0] < 3) {
+    const gambe = [];
+    for (const lato of [-1, 1]) {
+      const n = [...usati()].map(dove).filter(d => d.r === 1 || d.r === 2).sort((a, b) => lato * (b.k - a.k) || b.r - a.r)[0];
+      if (!n || Math.abs(n.k + 2 * lato) > 4 || aste.length + gambe.length >= L.aste) continue;
+      const p = { da: { k: n.k + 2 * lato, r: 0 }, a: n };
+      if (!aiutoFatto(p)) gambe.push(p);
+    }
+    return gambe;
+  }
+  return [];
+}
+// l'aiuto vale solo se con quei pezzi il motore dice che il faro regge; se no si mostra un faro intero
+function aiutoPiano() {
+  const salva = [nodi, aste, pietre], passi = [];
+  nodi = nodi.map(n => ({ ...n })); aste = aste.map(a => [...a]); pietre = [...pietre];
+  let ok = F.prova(nodi, aste, pietre, liv).regge;
+  for (let giro = 0; giro < 14 && !ok; giro++) {
+    const nuovi = aiutoProssimo(); if (!nuovi.length) break;
+    for (const p of nuovi) { passi.push(p); aiutoApplica(p); }
+    ok = F.prova(nodi, aste, pietre, liv).regge;
+  }
+  [nodi, aste, pietre] = salva;
+  return ok && passi.length ? { passi, rifai: false } : { passi: modello(true, liv >= 3), rifai: true };
 }
 async function perso() {
   fase = 'sbaglio';
   sbagli++; if (!await dettoSbagliato()) return;
-  sim = null; pezzi = []; const d = diagnosi();
-  nave = { x: 130, rotta: false }; fase = 'costruisci'; segno = d; di(d.frase);
-  const mio = turnoTut; if (sbagli < 2) setTimeout(() => { if (mio === turnoTut && segno === d) segno = null; }, 5000);
+  sim = null; pezzi = []; nave = { x: 130, rotta: false };
+  const aiuto = aiutoPiano(), p = aiuto.passi[0];
+  if (aiuto.rifai) { nodi = []; aste = []; pietre = []; accendi(); }
+  const c = p.da && cerca(p.da.k, p.da.r) >= 0 && cerca(p.a.k, p.a.r) >= 0, q = c && quadratoDebole();
+  const aiutoTanti = c && aiuto.passi.length > 1;   // più pezzi: la frase li nomina tutti, niente riquadro su uno solo
+  segno = q && !aiutoTanti ? { punti: q.map(i => pos(nodi[i])) } : null;
+  aiutoVisto = aiuto.passi; fase = 'costruisci';
+  if (sbagli >= 3) return aiutoFaccio();
+  di(aiuto.rifai ? 'come' : p.togli ? 'pietraAlta' : p.pietra ? 'pietraManca' : aiutoTanti ? 'rosa' : c ? 'quadrato' : 'base');
+}
+// al terzo sbaglio il mouse del gioco mette lui i pezzi
+async function aiutoFaccio() {
+  fase = 'aiuto'; segno = null;
+  const mio = ++turnoTut, fermato = () => mio !== turnoTut, voce = di('faccio_io');
+  const vai = async (a, b, extra) => { for (let i = 1; i <= 10; i++) { mano = { x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10, ...extra }; await pausa(28); if (fermato()) return false; } return true; };
+  await pausa(900); if (fermato()) return;
+  for (const p of aiutoVisto) {
+    if (aiutoFatto(p)) continue;
+    const da = mano || { x: 1097, y: 200 };
+    if (p.togli) { if (!await vai(da, F.xy(p.togli.k, p.togli.r))) return; Suono.suona('togli', .5); }
+    else if (p.pietra) { if (!await vai({ x: 1095, y: 360 }, F.xy(p.pietra.k, p.pietra.r), { aiutoSasso: true })) return; Suono.suona('pietra', .8); }
+    else { const a = F.xy(p.da.k, p.da.r), b = F.xy(p.a.k, p.a.r); if (!await vai(da, a) || !await vai(a, b, { da: a })) return; Suono.suona('posa', .6); }
+    aiutoApplica(p); accendi();
+  }
+  mano = null; await voce; if (fermato()) return;
+  fase = 'costruisci'; di('ora_prova');
+}
+function disegnaAiuto(t) {
+  const resta = aiutoVisto.filter(p => !aiutoFatto(p));
+  g.save(); g.globalAlpha = .55 + .3 * Math.sin(t * 5);
+  for (const p of resta) {
+    if (p.togli) { const q = F.xy(p.togli.k, p.togli.r); asta({ x: q.x - 26, y: q.y - 44 }, { x: q.x + 26, y: q.y + 8 }, '#FD42D2', 9); asta({ x: q.x + 26, y: q.y - 44 }, { x: q.x - 26, y: q.y + 8 }, '#FD42D2', 9); }
+    else if (p.pietra) { const q = F.xy(p.pietra.k, p.pietra.r); sasso(q.x, q.y); g.lineWidth = 6; g.strokeStyle = '#FD42D2'; g.beginPath(); g.arc(q.x, q.y - 14, 44, 0, 7); g.stroke(); }
+    else asta(F.xy(p.da.k, p.da.r), F.xy(p.a.k, p.a.r), '#FD42D2', 9);
+  }
+  g.restore();
+  const p = resta[0];
+  if (p && !segno && fase === 'costruisci') { const q = p.togli || p.pietra || (cerca(p.da.k, p.da.r) >= 0 ? p.da : p.a), a = F.xy(q.k, q.r); frecciaGiu(a.x, a.y - 6, t); }
 }
 async function vinto() {
   fase = 'vinto'; sim = null; tFase = 0; Suono.suona('nave', 1); Suono.suona('urra', .9);
@@ -314,7 +388,7 @@ cv.addEventListener('pointerdown', e => {
   Suono.sblocca(); const p = punto(e); mouse = p;
   if (dentro(p, tasti.audio)) return Suono.cambiaMuto();
   if (fase === 'inizio') return;
-  if (dentro(p, tasti.stop) && ['prova', 'lezione', 'lezioneFine', 'tutorial'].includes(fase)) return ferma();
+  if (dentro(p, tasti.stop) && ['prova', 'lezione', 'lezioneFine', 'tutorial', 'aiuto'].includes(fase)) return ferma();
   if (fase === 'avanti' && dentro(p, tasti.avanti)) return avanti();
   if (fase === 'lezioneFine' && dentro(p, tasti.avanti)) return avanti();
   if (fase !== 'costruisci') return;
@@ -340,6 +414,7 @@ function ferma() {
   demo = null; mano = null; bolla = null;
   if (fase === 'prova') { sim = null; nave = { x: 130, rotta: false }; fase = 'costruisci'; return; }
   if (fase === 'tutorial') { fase = 'costruisci'; attivo = true; return; }
+  if (fase === 'aiuto') { fase = 'costruisci'; return; }
   liv++; apri();
 }
 
@@ -477,7 +552,7 @@ function ciclo(ora) {
   // scoglio
   poli([[CX - 4.9 * G + scossa, H + 10], [CX - 4.6 * G + scossa, SUOLO + 12], [CX + 4.6 * G + scossa, SUOLO + 12], [CX + 4.9 * G + scossa, H + 10]], '#6C6F7F', 4);
   // puntini e riga gialla
-  if (fase === 'costruisci' || fase === 'tutorial') {
+  if (fase === 'costruisci' || fase === 'tutorial' || fase === 'aiuto') {
     g.fillStyle = '#8FA3CC';
     if (!demo) for (let k = -4; k <= 4; k++) for (let r = 1; r <= 6; r++) { const p = F.xy(k, r); g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); }
     const sopra = !demo && puntino(mouse); if (sopra) { const p = F.xy(sopra.k, sopra.r); g.lineWidth = 4; g.strokeStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 18, 0, 7); g.stroke(); }
@@ -489,6 +564,7 @@ function ciclo(ora) {
   }
   if (!passa) disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta);
   if (!demo && fase !== 'lezione' && fase !== 'lezioneFine') disegnaFaro();
+  if (fase === 'costruisci' || fase === 'aiuto') disegnaAiuto(t);
   if (tipo === 'kraken' && (inProva || fase === 'vinto' || (fase === 'finito' && tFase < 4))) tentacoli(t, inProva ? (1 + Math.sin(sim.t * 2.2)) / 2 : Math.max(0, 1 - tFase), inProva ? 0 : tFase * 130);
   if (inProva && tipo === 'vento') { g.strokeStyle = '#DFF6F8'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (t * 900 + i * 310) % (W + 400) - 200, y = 140 + i * 52; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 170, y); g.arc(x + 170, y - 15, 15, Math.PI / 2, -Math.PI, true); g.stroke(); } }
   if (inProva && tipo === 'terremoto') { g.strokeStyle = K; g.lineWidth = 6; for (const x0 of [-230, -40, 170]) { const x = CX + x0 + scossa; g.beginPath(); g.moveTo(x, SUOLO + 14); g.lineTo(x + 22, SUOLO + 42); g.lineTo(x + 4, SUOLO + 64); g.lineTo(x + 30, SUOLO + 100); g.stroke(); } for (let i = 0; i < 8; i++) { const x = CX - 300 + i * 85 + scossa, y = SUOLO + 8 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 34; rett(x, y, 14, 12, '#9AA3B5', 3, 2); } }
@@ -497,7 +573,7 @@ function ciclo(ora) {
   if (trascina && trascina.da) { const a = F.xy(trascina.da.k, trascina.da.r), d = Math.hypot(mouse.x - a.x, mouse.y - a.y), k = Math.min(1, F.MAXL / (d || 1)); g.globalAlpha = .65; asta(a, { x: a.x + (mouse.x - a.x) * k, y: a.y + (mouse.y - a.y) * k }); g.globalAlpha = 1; cerchio(a.x, a.y, 18, 'rgba(255,214,10,.45)', 4); }
   if (segno) { if (segno.punti.length === 4) { g.save(); g.setLineDash([14, 10]); g.lineWidth = 8; g.strokeStyle = Math.sin(t * 8) > 0 ? '#FF4D4D' : '#fff'; g.beginPath(); segno.punti.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); g.restore(); } const x = segno.punti.reduce((a, p) => a + p.x, 0) / segno.punti.length, y = Math.min(...segno.punti.map(p => p.y)); frecciaGiu(x, y, t); }
   if (demo) scenaProva(t);
-  if (mano) { if (mano.da) { asta(mano.da, mano); cerchio(mano.da.x, mano.da.y, 18, 'rgba(255,214,10,.45)', 4); } frecciaMouse(mano.x, mano.y); }
+  if (mano) { if (mano.aiutoSasso) sasso(mano.x, mano.y + 14); if (mano.da) { asta(mano.da, mano); cerchio(mano.da.x, mano.da.y, 18, 'rgba(255,214,10,.45)', 4); } frecciaMouse(mano.x, mano.y); }
   if (fase === 'lezione' || fase === 'lezioneFine') lezione(t);
 
   // barra in alto
@@ -506,14 +582,14 @@ function ciclo(ora) {
   if (MUTO) { g.strokeStyle = '#D62828'; g.lineWidth = 6; g.beginPath(); g.moveTo(112, 28); g.lineTo(154, 70); g.stroke(); } else { g.strokeStyle = K; g.lineWidth = 4; g.beginPath(); g.arc(146, 49, 9, -1, 1); g.stroke(); }
   for (let i = 0; i < LIVELLI.length; i++) { const su = i === liv; rett(186 + i * 30, su ? 29 : 34, 22, su ? 40 : 30, i < liv || fase === 'finito' ? '#2A9D45' : su ? '#FFD60A' : '#fff', 6); }
   scritta((liv + 1) + ' / ' + LIVELLI.length, 500, 50, 28, '#fff', 'left');
-  if (['prova', 'lezione', 'lezioneFine', 'tutorial'].includes(fase)) { rett(tasti.stop.x, tasti.stop.y, 58, 58, '#fff'); rett(1217, 35, 28, 28, '#D62828', 4); }
+  if (['prova', 'lezione', 'lezioneFine', 'tutorial', 'aiuto'].includes(fase)) { rett(tasti.stop.x, tasti.stop.y, 58, 58, '#fff'); rett(1217, 35, 28, 28, '#D62828', 4); }
   if (inProva) { rett(1060, 20, 120, 58, '#FFF8EC'); scritta(Math.max(0, Math.ceil(F.DURATA - sim.t)), 1120, 50, 34); }
   if (fase === 'tutorial' && !demo) { rett(1020, 140, 220, 160, '#FFF8EC', 20); asta({ x: 1055, y: 200 }, { x: 1140, y: 200 }); scritta(L.aste - aste.length, 1195, 202, 44); }
-  if (fase === 'costruisci') {
+  if (fase === 'costruisci' || fase === 'aiuto') {
     rett(1020, 140, 220, L.pietre ? 280 : 160, '#FFF8EC', 20);
     asta({ x: 1055, y: 200 }, { x: 1140, y: 200 }); scritta(L.aste - aste.length, 1195, 202, 44);
     if (L.pietre) { rett(tasti.pietra.x, tasti.pietra.y, 170, 80, '#fff'); if (pietre.length < L.pietre) sasso(1095, 378); scritta(L.pietre - pietre.length, 1180, 362, 40); }
-    bottone(tasti.prova, '▶ Prova', lamp ? '#2A9D45' : '#8D99AE', t, lamp && attivo);
+    bottone(tasti.prova, '▶ Prova', lamp ? '#2A9D45' : '#8D99AE', t, lamp && attivo && fase !== 'aiuto' && aiutoVisto.every(aiutoFatto));
     if (trascina && trascina.pietra) sasso(mouse.x, mouse.y + 14);
   }
   if (fase === 'avanti' || fase === 'lezioneFine') bottone(tasti.avanti, 'Avanti ▶', '#2A9D45', t, true);
@@ -526,13 +602,17 @@ function ciclo(ora) {
 requestAnimationFrame(ciclo);
 document.getElementById('start').onclick = () => { Suono.sblocca(); document.getElementById('start').style.display = 'none'; apri(); };
 
-const torreProva = (diag, largo) => {
-  const L = LIVELLI[liv], col = r => largo && r < L.alt / 2 ? [-1, 2] : [0, 1];
+// il faro intero di esempio, pezzo per pezzo (aiuto e prove)
+function modello(diag, largo) {
+  const L = LIVELLI[liv], col = r => largo && r < L.alt / 2 ? [-1, 2] : [0, 1], passi = [];
+  const metti2 = (k1, r1, k2, r2) => passi.push({ da: { k: k1, r: r1 }, a: { k: k2, r: r2 } });
   for (let r = 0; r < L.alt; r++) { const [a, b] = col(r), [c, d] = col(r + 1);
-    metti({ k: a, r }, { k: c, r: r + 1 }); metti({ k: b, r }, { k: d, r: r + 1 }); metti({ k: c, r: r + 1 }, { k: d, r: r + 1 });
-    if (diag) r % 2 ? metti({ k: b, r }, { k: c, r: r + 1 }) : metti({ k: a, r }, { k: d, r: r + 1 }); }
-  if (L.pietre && diag) { pietre.push(cerca(col(0)[0], 0), cerca(col(0)[1], 0)); }
-};
+    metti2(a, r, c, r + 1); metti2(b, r, d, r + 1); metti2(c, r + 1, d, r + 1);
+    if (diag) r % 2 ? metti2(b, r, c, r + 1) : metti2(a, r, d, r + 1); }
+  if (L.pietre && diag) passi.push({ pietra: { k: col(0)[0], r: 0 } }, { pietra: { k: col(0)[1], r: 0 } });
+  return passi;
+}
+const torreProva = (diag, largo) => modello(diag, largo).forEach(p => p.pietra ? pietre.push(cerca(p.pietra.k, p.pietra.r)) : metti(p.da, p.a));
 window.__gioco = {
   livello(n) { document.getElementById('start').style.display = 'none'; Suono.sblocca(); carica(n); attivo = true; di(n && LIVELLI[n].tipo === LIVELLI[n - 1].tipo ? 'ancora' : LIVELLI[n].tipo); },
   risolvi() { aste = []; nodi = []; pietre = []; torreProva(true, liv >= 3); avviaProva(); },
@@ -551,7 +631,7 @@ window.__collisioni = {
   },
   tocchi: []
 };
-window.__faro = { carica, apri, avviaProva, metti, vinto, get liv() { return liv; }, get fase() { return fase; }, get aste() { return aste; }, get nodi() { return nodi; }, get pietre() { return pietre; }, mettiPietra: (k, r) => pietre.push(cerca(k, r)), tasti };
+window.__faro = { carica, apri, avviaProva, metti, vinto, get liv() { return liv; }, get fase() { return fase; }, get aste() { return aste; }, get nodi() { return nodi; }, get pietre() { return pietre; }, mettiPietra: (k, r) => pietre.push(cerca(k, r)), tasti, get aiutoVisto() { return aiutoVisto; }, get sbagli() { return sbagli; } };
 </script>
 </body>
 </html>
