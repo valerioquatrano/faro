@@ -44,7 +44,8 @@ const Suono = {
     this.ac = new (window.AudioContext || window.webkitAudioContext)();
     this.gen = this.ac.createGain(); this.gen.connect(this.ac.destination);
     this.gen.gain.value = MUTO ? 0 : 1;
-    this.carica('musica').then(b => { if (!b) return; const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; s.loop = true; v.gain.value = .12; s.connect(v); v.connect(this.gen); s.start(); });
+    this.fx = this.ac.createGain(); this.fx.connect(this.gen);   // musica ed effetti: si abbassano mentre qualcuno parla
+    this.carica('musica').then(b => { if (!b) return; const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; s.loop = true; v.gain.value = .12; s.connect(v); v.connect(this.fx); s.start(); });
   },
   async carica(nome) {
     if (nome in this.buf) return this.buf[nome];
@@ -56,9 +57,13 @@ const Suono = {
   },
   async suona(nome, vol = .8) {
     if (!this.ac) return null;
-    const b = await this.carica(nome); if (!b) return null;
-    const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; v.gain.value = vol; s.connect(v); v.connect(this.gen); s.start(); return s;
+    const voce = nome.startsWith('voci/'), b = await this.carica(nome); if (!b) return null;
+    const s = this.ac.createBufferSource(), v = this.ac.createGain(); s.buffer = b; v.gain.value = vol; s.connect(v);
+    if (voce) { v.connect(this.gen); this.parla = s; this.fx.gain.setTargetAtTime(.16, this.ac.currentTime, .03); s.addEventListener('ended', () => { if (this.parla === s) this.fx.gain.setTargetAtTime(1, this.ac.currentTime, .15); }); }
+    else v.connect(this.fx);
+    s.start(); return s;
   },
+  abbassa(si) { if (this.fx) this.fx.gain.setTargetAtTime(si ? .16 : 1, this.ac.currentTime, si ? .01 : .15); },
   cambiaMuto() { MUTO = !MUTO; if (this.gen) this.gen.gain.value = MUTO ? 0 : 1; }
 };
 
@@ -69,9 +74,10 @@ function di(chiave) {
   bolla = { testo, rosso: chiave === 'sbagliato', verde: chiave === 'bravo' };
   if (Suono.voce) { try { Suono.voce.stop(); } catch (e) { } Suono.voce = null; }
   window.__log.push([chiave, testo]);
+  Suono.abbassa(true);   // voce in arrivo: tutto il resto va in sottofondo
   return new Promise(ok => {
     const attesa = 600 + testo.length * 55;
-    const via = () => setTimeout(() => ok(n === turnoVoce), 200);
+    const via = () => { if (n === turnoVoce) Suono.abbassa(false); setTimeout(() => ok(n === turnoVoce), 200); };
     Suono.suona('voci/' + VOCEG[testo], 1).then(s => { if (!s) return setTimeout(via, attesa); Suono.voce = s; s.onended = via; });
     if (!Suono.ac) setTimeout(via, attesa);
   });
@@ -98,7 +104,7 @@ const dentro = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= 
 function carica(n) {
   turnoTut++; demo = null; pezzi = []; gocce = []; tBotto = 0; liv = n; localStorage.setItem('faro-liv', n); document.getElementById('tappe').textContent = 'livello ' + (n + 1) + ' di ' + LIVELLI.length;
   nodi = []; aste = []; pietre = []; sim = null; segno = null; mano = null; lamp = false; sbagli = 0; intruso = null;
-  nave = { x: 130, rotta: false }; fase = 'costruisci'; bolla = null; turnoVoce++;
+  nave = { x: 130, rotta: false }; fase = 'costruisci'; bolla = null; turnoVoce++; Suono.abbassa(false);
 }
 async function apri() {
   carica(liv);
@@ -286,7 +292,7 @@ async function tutorial() {
   fase = 'tutorial'; attivo = false;
   const mio = ++turnoTut, fermato = () => mio !== turnoTut;
   if (!await di(CHIAVI_TUT[0]) || fermato()) return;
-  nave = { x: 215, rotta: true }; tBotto = .8; spruzzo(285, SUOLO - 10, 60); Suono.suona('schianto', 1); Suono.suona('spruzzi', 1); if (!await di(CHIAVI_TUT[1]) || fermato()) return;
+  const voce2 = di(CHIAVI_TUT[1]); nave = { x: 215, rotta: true }; tBotto = .8; spruzzo(285, SUOLO - 10, 60); Suono.suona('schianto', 1); Suono.suona('spruzzi', 1); if (!await voce2 || fermato()) return;
   nave = { x: 130, rotta: false };
   demo = { tipo: 'quadrato', t: 0 }; if (!await di(CHIAVI_TUT[2])) return; await pausa(500);
   demo = { tipo: 'triangolo', t: 0 }; if (!await di(CHIAVI_TUT[3])) return; await pausa(500);
@@ -330,7 +336,7 @@ cv.addEventListener('pointerup', e => {
 });
 addEventListener('pointercancel', () => trascina = null);
 function ferma() {
-  turnoVoce++; turnoTut++; if (Suono.voce) try { Suono.voce.stop(); } catch (e) { }
+  turnoVoce++; turnoTut++; Suono.abbassa(false); if (Suono.voce) try { Suono.voce.stop(); } catch (e) { }
   demo = null; mano = null; bolla = null;
   if (fase === 'prova') { sim = null; nave = { x: 130, rotta: false }; fase = 'costruisci'; return; }
   if (fase === 'tutorial') { fase = 'costruisci'; attivo = true; return; }
