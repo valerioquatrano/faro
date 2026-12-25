@@ -343,7 +343,10 @@ async function finale() {
 }
 function premioFinale() {
   localStorage.setItem('faro-finita', '1'); localStorage.setItem('faro-liv', 0);
-  if (window.PREMIAZIONE) window.PREMIAZIONE(window.BADGE && window.BADGE.find(b => b[0] === 'faro'), HOME_URL);
+  // premioFinale: sul sito la consegna la fa ej.js (carica il badge, chiama PREMIAZIONE, poi il video di Einstein);
+  // chiamarla qui senza badge la rompeva: niente disegno e niente video
+  const badge = window.BADGE && window.BADGE.find(b => b[0] === 'faro');
+  if (window.PREMIAZIONE && (badge || !window.EJ)) window.PREMIAZIONE(badge, HOME_URL);
 }
 window.PREMIAZIONE = function (b) {
   if (document.getElementById('premio')) return true;
