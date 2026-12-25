@@ -183,12 +183,12 @@ function crolla() {
     return { x, y, l: Math.hypot(q.x - p.x, q.y - p.y) / 2, a: Math.atan2(q.y - p.y, q.x - p.x), vx: (x < CX ? -1 : 1) * (170 + (i * 67) % 260), vy: -(330 + (i * 97) % 330), w: (i % 2 ? 7 : -7), giu: false }; });
   Suono.suona('crollo', 1); Suono.suona('spruzzi', 1);
 }
-function spruzzo(x, y, n) { for (let i = 0; i < n; i++) gocce.push({ x, y, vx: ((i * 53) % 360) - 180, vy: -(150 + (i * 89) % 420), r: 4 + i % 7 }); }
+function spruzzo(x, y, n) { for (let i = 0; i < n; i++) gocce.push({ x: x + (Math.random() - .5) * 46, y: y + (Math.random() - .5) * 20, vx: (Math.random() - .5) * 420, vy: -(120 + Math.random() * 480), r: 3 + Math.random() * 6 }); } // spruzzo sparso
 function disegnaCrollo(dt) {
   for (const p of pezzi) { if (p.giu) continue; p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
     if (p.vy > 0 && p.y > SUOLO + 20) { p.giu = true; spruzzo(p.x, p.y, 14); continue; }
     const dx = Math.cos(p.a) * p.l, dy = Math.sin(p.a) * p.l; asta({ x: p.x - dx, y: p.y - dy }, { x: p.x + dx, y: p.y + dy }); }
-  for (const d of gocce) { d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; cerchio(d.x, d.y, d.r, '#DFF6F8', 2); }
+  for (const d of gocce) { d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.7, d.r * .8, Math.atan2(d.vy, d.vx), 0, 7); g.fillStyle = '#DFF6F8'; g.fill(); } // spruzzo a goccia
   gocce = gocce.filter(d => d.y < H + 20);
   if (tBotto > 0) { tBotto -= dt; const x = nave.x + 70, y = SUOLO - 30, k = 1.4 - tBotto * .5, stella = (r1, r2, col) => poli(Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r = (i % 2 ? r2 : r1) * k; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }), col, 4); stella(100, 52, '#FF7B00'); stella(60, 30, '#FFE66D'); }
 }
@@ -324,7 +324,7 @@ function disegnaAiuto(t) {
   }
   g.restore();
   const p = resta[0];
-  if (p && !segno && fase === 'costruisci' && !(sassiIntro && p.pietra)) { const q = p.togli || p.pietra || (cerca(p.da.k, p.da.r) >= 0 ? p.da : p.a), a = F.xy(q.k, q.r); frecciaGiu(a.x, a.y - 6, t); }
+  if (p && !segno && fase === 'costruisci' && !(sassiIntro && p.pietra)) { const q = p.togli || p.pietra || (cerca(p.da.k, p.da.r) >= 0 ? p.da : p.a), a = F.xy(q.k, q.r); if (!frecciaAiuto(a.x, a.y - 6, t) && p.da) { const b = F.xy((q === p.da ? p.a : p.da).k, (q === p.da ? p.a : p.da).r); frecciaAiuto(b.x, b.y - 6, t); } }
 }
 async function vinto() {
   fase = 'vinto'; sim = null; tFase = 0; Suono.suona('nave', 1); Suono.suona('urra', .9);
@@ -523,6 +523,19 @@ function tentacoli(t, forza, giu) {
   g.restore();
 }
 function frecciaGiu(x, y, t, col = '#CC1BA8') { const s = Math.sin(t * 6) * 8; poli([[x - 12, y - 80 + s], [x + 12, y - 80 + s], [x + 12, y - 45 + s], [x + 28, y - 45 + s], [x, y - 12 + s], [x - 28, y - 45 + s], [x - 12, y - 45 + s]], col); }
+// frecciaAiuto: dall'alto se non copre palline, altrimenti di lato dalla parte libera
+function frecciaAiuto(x, y, t) {
+  const palline = [...usati()].map(i => pos(nodi[i]));
+  for (const p of aiutoVisto) if (p.da && !aiutoFatto(p)) { const a = F.xy(p.da.k, p.da.r), b = F.xy(p.a.k, p.a.r); for (let i = 1; i < 12; i++) { const q = { x: a.x + (b.x - a.x) * i / 12, y: a.y + (b.y - a.y) * i / 12 }; if (Math.hypot(q.x - x, q.y - y) > 45) palline.push(q); } }
+  const libero = (x0, x1, y0, y1) => !palline.some(p => p.x > x0 - 12 && p.x < x1 + 12 && p.y > y0 - 12 && p.y < y1 + 12 && Math.hypot(p.x - x, p.y - y) > 20);
+  if (libero(x - 28, x + 28, y - 88, y - 14)) { frecciaGiu(x, y, t); return true; }
+  const s = Math.sin(t * 6) * 8;
+  for (const d of x < CX + 35 ? [-1, 1] : [1, -1]) {
+    if (!libero(Math.min(x + d * 16, x + d * 96), Math.max(x + d * 16, x + d * 96), y - 28, y + 28)) continue;
+    const X = v => x + d * (v + s);
+    poli([[X(88), y - 12], [X(88), y + 12], [X(53), y + 12], [X(53), y + 28], [X(20), y], [X(53), y - 28], [X(53), y - 12]], '#CC1BA8'); return true;
+  }
+}
 function frecciaMouse(x, y) { poli([[x, y], [x, y + 46], [x + 12, y + 35], [x + 21, y + 54], [x + 31, y + 49], [x + 22, y + 31], [x + 38, y + 30]], '#fff', 4); }
 function bottone(r, testo, col, t, luce) {
   if (luce) { const p = 4 + Math.sin(t * 5) * 3; g.lineWidth = 7; g.strokeStyle = '#FFD60A'; g.beginPath(); g.roundRect(r.x - p - 3, r.y - p - 3, r.w + 2 * p + 6, r.h + 2 * p + 6, 26); g.stroke(); }
@@ -569,7 +582,7 @@ function ciclo(ora) {
   if (demo) demo.t += dt;
   if (fase === 'prova') avanzaProva(dt);
   else if (fase === 'sbaglio') { }
-  if (fase === 'vinto' || fase === 'avanti' || fase === 'finito') nave.x = Math.min(W + 200, nave.x + dt * 220);
+  if (fase === 'vinto' || fase === 'avanti' || fase === 'finito') nave.x = Math.min(870, nave.x + dt * 220);   // nave.x: si ferma a festeggiare prima del tasto Avanti
 
   const L = LIVELLI[liv], tipo = L.tipo, inProva = fase === 'prova';
   g.drawImage(cielo, 0, 0);
@@ -591,7 +604,7 @@ function ciclo(ora) {
     const y = SUOLO - L.alt * G; g.setLineDash([16, 12]); g.strokeStyle = '#FFD60A'; g.lineWidth = 5; g.beginPath(); g.moveTo(250, y); g.lineTo(950, y); g.stroke(); g.setLineDash([]);
     cerchio(262, y, 14, '#FFD60A'); cerchio(938, y, 14, '#FFD60A');
   }
-  if (!passa) disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta);
+  disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta, passa, t);   // disegnaNave: anche in festa passa dietro, mai sopra lo scoglio
   if (!demo && fase !== 'lezione' && fase !== 'lezioneFine') disegnaFaro();
   if (fase === 'costruisci' || fase === 'aiuto') disegnaAiuto(t);
   if (fase === 'costruisci' || fase === 'aiuto') {
@@ -605,11 +618,10 @@ function ciclo(ora) {
   }
   if (tipo === 'kraken' && (inProva || fase === 'vinto' || (fase === 'finito' && tFase < 4))) tentacoli(t, inProva ? (1 + Math.sin(sim.t * 2.2)) / 2 : Math.max(0, 1 - tFase), inProva ? 0 : tFase * 130);
   if (inProva && tipo === 'vento') { g.strokeStyle = '#DFF6F8'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (t * 900 + i * 310) % (W + 400) - 200, y = 140 + i * 52; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 170, y); g.arc(x + 170, y - 15, 15, Math.PI / 2, -Math.PI, true); g.stroke(); } }
-  if (inProva && tipo === 'terremoto') { g.strokeStyle = K; g.lineWidth = 6; for (const x0 of [-230, -40, 170]) { const x = CX + x0 + scossa; g.beginPath(); g.moveTo(x, SUOLO + 14); g.lineTo(x + 22, SUOLO + 42); g.lineTo(x + 4, SUOLO + 64); g.lineTo(x + 30, SUOLO + 100); g.stroke(); } for (let i = 0; i < 8; i++) { const x = CX - 300 + i * 85 + scossa, y = SUOLO + 8 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 34; rett(x, y, 14, 12, '#9AA3B5', 3, 2); } }
+  if (inProva && tipo === 'terremoto') { g.strokeStyle = K; g.lineWidth = 6; for (const x0 of [-230, -40, 170]) { const x = CX + x0 + scossa; g.beginPath(); g.moveTo(x, SUOLO + 14); g.lineTo(x + 22, SUOLO + 42); g.lineTo(x + 4, SUOLO + 64); g.lineTo(x + 30, SUOLO + 100); g.stroke(); } [-295, -250, -205, -160, 215, 245, 275, 300].forEach((dx, i) => { const x = CX + dx + scossa, y = SUOLO + 14 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 9, k = 1 + (i % 3) * .25; poli([[x - 9 * k, y], [x - 6 * k, y - 8 * k], [x + 2 * k, y - 11 * k], [x + 9 * k, y - 4 * k], [x + 7 * k, y]], '#9AA3B5', 2); }); /* sassolini */ }
   mare(SUOLO + 46, '#16466B', inProva && tipo === 'onde' ? 16 : 6, -t * 1.6);
-  if (passa) disegnaNave(nave.x, SUOLO + 50 + Math.sin(t * 2) * 4, false, true, t);
   if (trascina && trascina.da) { const a = F.xy(trascina.da.k, trascina.da.r), d = Math.hypot(mouse.x - a.x, mouse.y - a.y), k = Math.min(1, F.MAXL / (d || 1)); g.globalAlpha = .65; asta(a, { x: a.x + (mouse.x - a.x) * k, y: a.y + (mouse.y - a.y) * k }); g.globalAlpha = 1; cerchio(a.x, a.y, 18, 'rgba(255,214,10,.45)', 4); }
-  if (segno) { if (segno.punti.length === 4) { g.save(); g.setLineDash([14, 10]); g.lineWidth = 8; g.strokeStyle = Math.sin(t * 8) > 0 ? '#FF4D4D' : '#fff'; g.beginPath(); segno.punti.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); g.restore(); } const x = segno.punti.reduce((a, p) => a + p.x, 0) / segno.punti.length, y = Math.min(...segno.punti.map(p => p.y)); frecciaGiu(x, y, t); }
+  if (segno) { if (segno.punti.length === 4) { g.save(); g.setLineDash([14, 10]); g.lineWidth = 8; g.strokeStyle = Math.sin(t * 8) > 0 ? '#FF4D4D' : '#fff'; g.beginPath(); segno.punti.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); g.restore(); } const x = segno.punti.reduce((a, p) => a + p.x, 0) / segno.punti.length, y = Math.min(...segno.punti.map(p => p.y)); frecciaAiuto(x, y, t); }
   if (demo) scenaProva(t);
   if (mano) { if (mano.aiutoSasso) sasso(mano.x, mano.y + 14); if (mano.da) { asta(mano.da, mano); cerchio(mano.da.x, mano.da.y, 18, 'rgba(255,214,10,.45)', 4); } frecciaMouse(mano.x, mano.y); }
   if (fase === 'lezione' || fase === 'lezioneFine') lezione(t);
