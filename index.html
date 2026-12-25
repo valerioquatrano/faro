@@ -585,7 +585,7 @@ function ciclo(ora) {
   if (demo) demo.t += dt;
   if (fase === 'prova') avanzaProva(dt);
   else if (fase === 'sbaglio') { }
-  if (fase === 'vinto' || fase === 'avanti' || fase === 'finito') nave.x = Math.min(870, nave.x + dt * 220);   // nave.x: si ferma a festeggiare prima del tasto Avanti
+  if (fase === 'vinto' || fase === 'avanti' || fase === 'finito') nave.x = Math.min(W + 200, nave.x + dt * 220);
 
   const L = LIVELLI[liv], tipo = L.tipo, inProva = fase === 'prova';
   g.drawImage(cielo, 0, 0);
@@ -607,7 +607,7 @@ function ciclo(ora) {
     const y = SUOLO - L.alt * G; g.setLineDash([16, 12]); g.strokeStyle = '#FFD60A'; g.lineWidth = 5; g.beginPath(); g.moveTo(250, y); g.lineTo(950, y); g.stroke(); g.setLineDash([]);
     cerchio(262, y, 14, '#FFD60A'); cerchio(938, y, 14, '#FFD60A');
   }
-  disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta, passa, t);   // disegnaNave: anche in festa passa dietro, mai sopra lo scoglio
+  if (!passa) disegnaNave(nave.x, SUOLO - 30 + Math.sin(t * 2) * 4, nave.rotta);
   if (!demo && fase !== 'lezione' && fase !== 'lezioneFine') disegnaFaro();
   if (fase === 'costruisci' || fase === 'aiuto') disegnaAiuto(t);
   if (fase === 'costruisci' || fase === 'aiuto') {
@@ -623,6 +623,7 @@ function ciclo(ora) {
   if (inProva && tipo === 'vento') { g.strokeStyle = '#DFF6F8'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (t * 900 + i * 310) % (W + 400) - 200, y = 140 + i * 52; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 170, y); g.arc(x + 170, y - 15, 15, Math.PI / 2, -Math.PI, true); g.stroke(); } }
   if (inProva && tipo === 'terremoto') { g.strokeStyle = K; g.lineWidth = 6; for (const x0 of [-230, -40, 170]) { const x = CX + x0 + scossa; g.beginPath(); g.moveTo(x, SUOLO + 14); g.lineTo(x + 22, SUOLO + 42); g.lineTo(x + 4, SUOLO + 64); g.lineTo(x + 30, SUOLO + 100); g.stroke(); } [-295, -250, -205, -160, 215, 245, 275, 300].forEach((dx, i) => { const x = CX + dx + scossa, y = SUOLO + 14 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 9, k = 1 + (i % 3) * .25; poli([[x - 9 * k, y], [x - 6 * k, y - 8 * k], [x + 2 * k, y - 11 * k], [x + 9 * k, y - 4 * k], [x + 7 * k, y]], '#9AA3B5', 2); }); /* sassolini */ }
   mare(SUOLO + 46, '#16466B', inProva && tipo === 'onde' ? 16 : 6, -t * 1.6);
+  if (passa) disegnaNave(nave.x, SUOLO + 50 + Math.sin(t * 2) * 4, false, true, t);
   if (trascina && trascina.da) { const a = F.xy(trascina.da.k, trascina.da.r), d = Math.hypot(mouse.x - a.x, mouse.y - a.y), k = Math.min(1, F.MAXL / (d || 1)); g.globalAlpha = .65; asta(a, { x: a.x + (mouse.x - a.x) * k, y: a.y + (mouse.y - a.y) * k }); g.globalAlpha = 1; cerchio(a.x, a.y, 18, 'rgba(255,214,10,.45)', 4); }
   if (segno) { if (segno.punti.length === 4) { g.save(); g.setLineDash([14, 10]); g.lineWidth = 8; g.strokeStyle = Math.sin(t * 8) > 0 ? '#FF4D4D' : '#fff'; g.beginPath(); segno.punti.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); g.restore(); } const x = segno.punti.reduce((a, p) => a + p.x, 0) / segno.punti.length, y = Math.min(...segno.punti.map(p => p.y)); frecciaAiuto(x, y, t); }
   if (demo) scenaProva(t);
